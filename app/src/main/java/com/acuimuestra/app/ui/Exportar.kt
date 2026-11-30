@@ -1,5 +1,6 @@
 package com.acuimuestra.app.ui
 
+import android.net.Uri
 import com.acuimuestra.app.data.model.analisis
 import java.util.Locale
 import android.content.Context
@@ -12,7 +13,8 @@ import java.io.File
 
 object ExportadorCsv {
     private val encabezado = listOf("codigo", "fecha_hora", "centro", "tren", "linea", "operador", "conteo", "tramo_cm", "densidad_ind_m", "estado",
-        "ia_choritos", "ia_cholgas", "ia_porcentaje_cholga", "ia_confianza", "ia_analizado_por", "ia_fecha", "ia_modelo"
+        "ia_choritos", "ia_cholgas", "ia_porcentaje_cholga", "ia_confianza", "ia_analizado_por", "ia_fecha", "ia_modelo",
+        "latitud", "longitud"
     )
 
     fun generar(muestras: List<MuestraResumen>): String = buildString {
@@ -26,7 +28,9 @@ object ExportadorCsv {
                 ia?.choritos ?: "", ia?.cholgas ?: "",
                 ia?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it.porcentajeCholga) } ?: "",
                 ia?.confianza ?: "", ia?.analizadoPor ?: "",
-                ia?.fecha?.takeIf { it > 0 }?.comoFechaHora() ?: "", ia?.modelo ?: ""
+                ia?.fecha?.takeIf { it > 0 }?.comoFechaHora() ?: "", ia?.modelo ?: "",
+                m.latitud?.let { String.format(Locale.forLanguageTag("es-CL"), "%.6f", it) } ?: "",
+                m.longitud?.let { String.format(Locale.forLanguageTag("es-CL"), "%.6f", it) } ?: ""
             )
             appendLine(fila.joinToString(";") { escapar(it.toString()) })
         }
@@ -40,6 +44,7 @@ fun MuestraDetalle.resumenTexto(): String = buildString {
     appendLine("AcuiMuestra – Muestra ${codigoMuestra(uuid)} (${estado.etiqueta()})")
     appendLine("Centro: $centroNombre")
     appendLine("Tren / Línea: $trenNombre · $lineaNombre")
+    if (latitud != null && longitud != null) appendLine("GPS: ${enlaceMapa(latitud, longitud)}")
     appendLine("Fecha y hora: ${fechaHora.comoFechaHora()}")
     appendLine("Operador: $operadorNombre")
     appendLine("Tramo: $tramoCm cm")
@@ -50,6 +55,16 @@ fun MuestraDetalle.resumenTexto(): String = buildString {
     appendLine("Observaciones: ${observaciones.ifBlank { "Sin observaciones" }}")
     comentarioSupervisor?.let { appendLine("Comentario del supervisor: $it") }
     analisis?.let { appendLine(it.textoComentario()) }
+}
+
+fun enlaceMapa(latitud: Double, longitud: Double): String =
+    "https://maps.google.com/?q=" + String.format(Locale.US, "%.6f,%.6f", latitud, longitud)
+
+fun abrirMapa(context: Context, latitud: Double, longitud: Double, etiqueta: String) {
+    val coordenadas = String.format(Locale.US, "%.6f,%.6f", latitud, longitud)
+    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$coordenadas?q=$coordenadas(${Uri.encode(etiqueta)})"))
+    runCatching { context.startActivity(geo) }
+        .onFailure { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlaceMapa(latitud, longitud)))) } }
 }
 
 fun compartirTexto(context: Context, texto: String) {

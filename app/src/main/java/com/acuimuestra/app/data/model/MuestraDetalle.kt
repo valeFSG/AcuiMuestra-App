@@ -22,5 +22,8 @@ data class MuestraDetalle(
     val sincronizada: Boolean,
     val conteoMarcado: Int? = null,
     val revisorNombre: String? = null,
-    val analisisIa: String? = null
+    val analisisIa: String? = null,
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val precisionGpsM: Double? = null
 )

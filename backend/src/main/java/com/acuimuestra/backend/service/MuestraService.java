@@ -173,6 +173,9 @@ public class MuestraService {
         m.setCalibrePromedioMm(req.calibrePromedioMm());
         m.setPesoGramos(req.pesoGramos());
         m.setFotoNombre(vacioANull(req.fotoNombre()));
+        if (req.latitud() != null && req.longitud() != null) {
+            m.setUbicacionGps(req.latitud(), req.longitud(), req.precisionGpsM());
+        }
     }
 
     private static String vacioANull(String valor) {

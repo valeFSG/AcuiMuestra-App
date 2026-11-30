@@ -56,7 +56,7 @@ interface MuestraDao {
     @Query(
         """
         SELECT m.id, m.uuid, m.fechaHora, m.conteo, m.estado, m.sincronizada, m.tramoCm, m.observaciones,
-               m.analisisIa, c.nombre AS centroNombre, t.nombre AS trenNombre,
+               m.analisisIa, m.latitud, m.longitud, c.nombre AS centroNombre, t.nombre AS trenNombre,
                l.nombre AS lineaNombre, u.nombreVisible AS operadorNombre
         FROM muestras m
         JOIN centros c ON c.id = m.centroId
@@ -86,7 +86,7 @@ interface MuestraDao {
         SELECT m.id, m.uuid, m.fechaHora, m.tramoCm, m.conteo, m.observaciones, m.fotoUri,
                m.calibrePromedioMm, m.calibreMinMm, m.calibreMaxMm, m.pesoGramos,
                m.estado, m.comentarioSupervisor, m.horaVerificada, m.sincronizada, m.conteoMarcado,
-               m.analisisIa, c.nombre AS centroNombre, t.nombre AS trenNombre,
+               m.analisisIa, m.latitud, m.longitud, m.precisionGpsM, c.nombre AS centroNombre, t.nombre AS trenNombre,
                l.nombre AS lineaNombre, u.nombreVisible AS operadorNombre,
                r.nombreVisible AS revisorNombre
         FROM muestras m

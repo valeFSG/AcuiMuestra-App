@@ -1,5 +1,17 @@
 package com.acuimuestra.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.LocationOff
+import com.acuimuestra.app.data.local.PosicionGps
+import com.acuimuestra.app.viewmodel.EstadoGps
+import kotlin.math.roundToInt
 import com.acuimuestra.app.ui.components.EtiquetaVolver
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -43,6 +55,17 @@ fun NuevaMuestraScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val f = estado.formulario
+    val context = LocalContext.current
+    val pedirUbicacion = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permisos ->
+        if (permisos.values.any { it }) viewModel.capturarGps() else viewModel.gpsSinPermiso()
+    }
+    LaunchedEffect(f.estadoGps) {
+        if (f.estadoGps != EstadoGps.INACTIVO) return@LaunchedEffect
+        val concedido = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+        if (concedido) viewModel.capturarGps()
+        else pedirUbicacion.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
 
     Column(
         Modifier
@@ -107,6 +130,16 @@ fun NuevaMuestraScreen(
             vacio = "Primero selecciona un tren",
             error = f.errores[CampoRegistro.LINEA],
             onSeleccionar = viewModel::seleccionarLinea
+        )
+
+        TarjetaGps(
+            estado = f.estadoGps,
+            posicion = f.posicion,
+            onReintentar = {
+                if (f.estadoGps == EstadoGps.SIN_PERMISO) {
+                    pedirUbicacion.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                } else viewModel.capturarGps()
+            }
         )
 
         Surface(
@@ -280,4 +313,49 @@ private fun SelectorConBusqueda(
             }
         }
     }
+}
+
+
+@Composable
+private fun TarjetaGps(estado: EstadoGps, posicion: PosicionGps?, onReintentar: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (estado == EstadoGps.BUSCANDO || estado == EstadoGps.INACTIVO) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    if (estado == EstadoGps.LISTO) Icons.Outlined.MyLocation else Icons.Outlined.LocationOff,
+                    contentDescription = null,
+                    tint = if (estado == EstadoGps.LISTO) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Ubicación GPS", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    when (estado) {
+                        EstadoGps.INACTIVO, EstadoGps.BUSCANDO -> "Buscando señal…"
+                        EstadoGps.LISTO -> posicion?.let { textoPosicion(it) } ?: "Sin datos"
+                        EstadoGps.SIN_SENAL -> "Sin señal. La muestra se guarda igual, sin coordenadas."
+                        EstadoGps.SIN_PERMISO -> "Sin permiso de ubicación. La muestra se guarda igual."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (estado == EstadoGps.SIN_SENAL || estado == EstadoGps.SIN_PERMISO) {
+                TextButton(onClick = onReintentar) { Text("Reintentar") }
+            }
+        }
+    }
+}
+
+internal fun textoPosicion(p: PosicionGps): String {
+    val local = java.util.Locale.forLanguageTag("es-CL")
+    val base = String.format(local, "%.5f, %.5f", p.latitud, p.longitud)
+    return p.precisionM?.let { base + " · ±" + it.roundToInt() + " m" } ?: base
 }
