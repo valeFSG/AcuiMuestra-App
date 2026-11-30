@@ -1,5 +1,8 @@
 package com.acuimuestra.app.ui.screens
 
+import com.acuimuestra.app.ui.abrirMapa
+import com.acuimuestra.app.data.local.PosicionGps
+import androidx.compose.material.icons.outlined.Map
 import com.acuimuestra.app.ui.components.EtiquetaVolver
 import com.acuimuestra.app.ui.components.VisorFoto
 import androidx.compose.foundation.clickable
@@ -86,6 +89,23 @@ fun DetalleScreen(
                     Seccion("Ubicación") {
                         Dato("Centro de cultivo", muestra.centroNombre)
                         Dato("Tren · Línea", "${muestra.trenNombre} · ${muestra.lineaNombre}")
+                        val lat = muestra.latitud
+                        val lon = muestra.longitud
+                        if (lat != null && lon != null) {
+                            val contexto = LocalContext.current
+                            Dato("Coordenadas GPS", textoPosicion(PosicionGps(lat, lon, muestra.precisionGpsM)))
+                            OutlinedButton(
+                                onClick = { abrirMapa(contexto, lat, lon, "Muestra ${codigoMuestra(muestra.uuid)}") },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().height(44.dp)
+                            ) {
+                                Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Ver en el mapa")
+                            }
+                        } else {
+                            Dato("Coordenadas GPS", "No registradas")
+                        }
                     }
                     Seccion("Registro") {
                         Dato(

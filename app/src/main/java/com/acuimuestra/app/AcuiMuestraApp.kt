@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.acuimuestra.app.data.local.AcuiMuestraDatabase
 import com.acuimuestra.app.data.local.AlmacenFotosAndroid
 import com.acuimuestra.app.data.local.DatosPrueba
+import com.acuimuestra.app.data.local.ProveedorGpsAndroid
 import com.acuimuestra.app.data.remote.ApiCliente
 import com.acuimuestra.app.data.remote.MarinaCliente
 import com.acuimuestra.app.data.remote.RedMonitor
@@ -48,6 +49,7 @@ class AppContainer(app: Application, db: AcuiMuestraDatabase) {
     )
     val analisisIaRepository = AnalisisIaRepository(api) { usuarioRepository.usuarioActual.value?.usuario }
     val relojRed = RelojRed()
+    val proveedorGps = ProveedorGpsAndroid(app)
     val marinaRepository = MarinaRepository(MarinaCliente.crear())
 }
 

@@ -42,5 +42,8 @@ data class Muestra(
     val usuarioCambio: String? = null,
     val conteoMarcado: Int? = null,
     val revisadoPor: String? = null,
-    val analisisIa: String? = null
+    val analisisIa: String? = null,
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val precisionGpsM: Double? = null
 )

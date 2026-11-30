@@ -15,7 +15,7 @@ import com.acuimuestra.app.data.model.Usuario
 
 @Database(
     entities = [Usuario::class, Centro::class, Tren::class, Linea::class, Muestra::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AcuiMuestraDatabase : RoomDatabase() {
@@ -30,6 +30,14 @@ abstract class AcuiMuestraDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRACION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE muestras ADD COLUMN latitud REAL")
+                db.execSQL("ALTER TABLE muestras ADD COLUMN longitud REAL")
+                db.execSQL("ALTER TABLE muestras ADD COLUMN precisionGpsM REAL")
+            }
+        }
+
         @Volatile private var instancia: AcuiMuestraDatabase? = null
 
         fun obtener(context: Context): AcuiMuestraDatabase =
@@ -39,7 +47,7 @@ abstract class AcuiMuestraDatabase : RoomDatabase() {
                     AcuiMuestraDatabase::class.java,
                     "acuimuestra.db"
                 )
-                    .addMigrations(MIGRACION_6_7)
+                    .addMigrations(MIGRACION_6_7, MIGRACION_7_8)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instancia = it }

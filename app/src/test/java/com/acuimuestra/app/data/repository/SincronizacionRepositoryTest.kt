@@ -258,6 +258,28 @@ class SincronizacionRepositoryTest {
     }
 
     @Test
+    fun aEnvio_incluyeLasCoordenadasGps() {
+        val envio = pendiente(Datos.muestra().copy(latitud = -41.5, longitud = -72.9, precisionGpsM = 8.0)).aEnvio()
+
+        assertEquals(-41.5, envio.latitud!!, 0.0)
+        assertEquals(-72.9, envio.longitud!!, 0.0)
+        assertEquals(8.0, envio.precisionGpsM!!, 0.0)
+    }
+
+    @Test
+    fun recibir_conservaElGpsLocalSiElServidorNoLoTiene() = runTest {
+        val local = Datos.muestra(estado = EstadoRevision.VALIDADO).copy(uuid = "u-7", sincronizada = true, latitud = -41.5, longitud = -72.9)
+        coEvery { muestraDao.buscarPorUuid("u-7") } returns local
+        coEvery { api.listar(any()) } returns listOf(remota(EstadoRevision.OBSERVADO))
+        val actualizada = slot<Muestra>()
+        coEvery { muestraDao.actualizar(capture(actualizada)) } just runs
+
+        repositorio.recibir()
+
+        assertEquals(-41.5, actualizada.captured.latitud!!, 0.0)
+    }
+
+    @Test
     fun sincronizar_enviaYRecibe() = runTest {
         coEvery { muestraDao.pendientes() } returns listOf(pendiente(Datos.muestra()))
         coEvery { muestraDao.buscarPorUuid("u-7") } returns null

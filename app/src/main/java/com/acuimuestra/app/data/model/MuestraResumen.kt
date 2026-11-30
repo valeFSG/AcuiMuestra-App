@@ -13,5 +13,7 @@ data class MuestraResumen(
     val tramoCm: Int = 0,
     val observaciones: String = "",
     val uuid: String = "",
-    val analisisIa: String? = null
+    val analisisIa: String? = null,
+    val latitud: Double? = null,
+    val longitud: Double? = null
 )
