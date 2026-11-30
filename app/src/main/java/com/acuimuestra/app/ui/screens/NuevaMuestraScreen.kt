@@ -1,7 +1,21 @@
 package com.acuimuestra.app.ui.screens
 
 import com.acuimuestra.app.ui.components.EtiquetaVolver
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as itemsGrid
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -51,6 +65,24 @@ fun NuevaMuestraScreen(
             )
         }
         LinearProgressIndicator(progress = { 0.25f }, modifier = Modifier.fillMaxWidth())
+
+        if (f.ubicacionRecordada) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.History, contentDescription = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "Se completó con la última ubicación que usaste. Puedes cambiarla si es otra.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
 
         Selector(
             titulo = "Centro de cultivo *",
@@ -114,6 +146,18 @@ fun NuevaMuestraScreen(
     }
 }
 
+private const val MAX_CHIPS = 6
+
+private fun numeroDe(nombre: String): String = nombre.filter(Char::isDigit)
+
+internal fun filtrarOpciones(opciones: List<Pair<Long, String>>, filtro: String): List<Pair<Long, String>> {
+    val texto = filtro.trim().lowercase()
+    if (texto.isEmpty()) return opciones
+    return opciones
+        .filter { (_, nombre) -> nombre.lowercase().contains(texto) }
+        .sortedBy { (_, nombre) -> if (numeroDe(nombre) == texto) 0 else 1 }
+}
+
 @Composable
 private fun Selector(
     titulo: String,
@@ -131,6 +175,8 @@ private fun Selector(
         )
         if (opciones.isEmpty()) {
             Text(vacio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (opciones.size > MAX_CHIPS) {
+            SelectorConBusqueda(titulo.removeSuffix(" *"), opciones, seleccionado, error != null, onSeleccionar)
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(opciones) { (id, nombre) ->
@@ -144,5 +190,94 @@ private fun Selector(
             }
         }
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectorConBusqueda(
+    titulo: String,
+    opciones: List<Pair<Long, String>>,
+    seleccionado: Long?,
+    conError: Boolean,
+    onSeleccionar: (Long) -> Unit
+) {
+    var abierto by rememberSaveable { mutableStateOf(false) }
+    val nombreActual = opciones.firstOrNull { it.first == seleccionado }?.second
+    Surface(
+        onClick = { abierto = true },
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(
+            if (conError) 2.dp else 1.dp,
+            if (conError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+        ),
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                nombreActual ?: "Toca para elegir (${opciones.size} opciones)",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (nombreActual != null) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (nombreActual != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(Icons.Outlined.ExpandMore, contentDescription = "Abrir lista de $titulo")
+        }
+    }
+
+    if (abierto) {
+        var filtro by rememberSaveable { mutableStateOf("") }
+        val visibles = remember(filtro, opciones) { filtrarOpciones(opciones, filtro) }
+        val numerico = remember(opciones) { opciones.all { (_, nombre) -> nombre.any(Char::isDigit) } }
+        ModalBottomSheet(
+            onDismissRequest = { abierto = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text("Elige $titulo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = filtro,
+                    onValueChange = { filtro = it },
+                    placeholder = { Text(if (numerico) "Escribe el número" else "Buscar") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = if (numerico) KeyboardType.Number else KeyboardType.Text),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (visibles.isEmpty()) {
+                    Text(
+                        "Sin resultados para \"$filtro\"",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 104.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)
+                    ) {
+                        itemsGrid(visibles, key = { it.first }) { (id, nombre) ->
+                            FilterChip(
+                                selected = id == seleccionado,
+                                onClick = {
+                                    onSeleccionar(id)
+                                    abierto = false
+                                },
+                                label = {
+                                    Text(nombre, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().height(44.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
