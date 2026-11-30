@@ -1,5 +1,9 @@
 package com.acuimuestra.app.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -84,8 +88,14 @@ fun HistorialScreen(
     onVolver: () -> Unit,
     onExportar: () -> Unit,
     onDashboard: () -> Unit,
+    estadoInicial: EstadoRevision? = null,
     viewModel: HistorialViewModel = viewModel(factory = HistorialViewModel.Factory)
 ) {
+    var filtroInicialAplicado by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(estadoInicial) {
+        if (!filtroInicialAplicado && estadoInicial != null) viewModel.filtrarEstado(estadoInicial)
+        filtroInicialAplicado = true
+    }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val sincronizacion by viewModel.sincronizacion.collectAsStateWithLifecycle()
 
