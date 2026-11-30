@@ -9,6 +9,7 @@ import android.graphics.pdf.PdfDocument
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.FileProvider
+import com.acuimuestra.app.data.model.analisis
 import com.acuimuestra.app.data.model.codigoMuestra
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.MuestraResumen
@@ -18,7 +19,9 @@ data class ResumenPdf(
     val muestras: List<MuestraResumen>,
     val totalIndividuos: Int,
     val promedioConteo: Int,
-    val porEstado: Map<EstadoRevision, Int> = emptyMap()
+    val porEstado: Map<EstadoRevision, Int> = emptyMap(),
+    val conAnalisisIa: Int = 0,
+    val cholgaPromedio: Double? = null
 )
 
 object ExportadorPdf {
@@ -50,12 +53,16 @@ object ExportadorPdf {
 
     fun resumen(muestras: List<MuestraResumen>): ResumenPdf {
         val ordenadas = muestras.sortedBy { it.fechaHora }
+        val analisis = ordenadas.mapNotNull { it.analisis }
         val total = ordenadas.sumOf { it.conteo }
         return ResumenPdf(
             muestras = ordenadas,
             totalIndividuos = total,
             promedioConteo = if (ordenadas.isEmpty()) 0 else total / ordenadas.size,
-            porEstado = ordenadas.groupingBy { it.estado }.eachCount()
+            porEstado = ordenadas.groupingBy { it.estado }.eachCount(),
+            conAnalisisIa = analisis.size,
+            cholgaPromedio = if (analisis.isEmpty()) null
+            else Math.round(analisis.map { it.porcentajeCholga }.average() * 10) / 10.0
         )
     }
 
@@ -84,7 +91,11 @@ object ExportadorPdf {
             )
             lienzo.drawText(
                 EstadoRevision.entries.filter { (datos.porEstado[it] ?: 0) > 0 }
-                    .joinToString("  ·  ") { "${it.etiqueta()}: ${datos.porEstado[it]}" },
+                    .joinToString("  ·  ") { "${it.etiqueta()}: ${datos.porEstado[it]}" } +
+                    (datos.cholgaPromedio?.let {
+                        "    |    Con análisis IA: ${datos.conAnalisisIa} · cholga promedio " +
+                            String.format(java.util.Locale.forLanguageTag("es-CL"), "%.1f", it) + " %"
+                    } ?: ""),
                 MARGEN, MARGEN + 54f, subtitulo
             )
 

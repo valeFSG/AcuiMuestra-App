@@ -60,6 +60,32 @@ public class Muestra {
 
     private Long actualizadaEn;
 
+    private Integer iaChoritos;
+
+    private Integer iaCholgas;
+
+    private Double iaPorcentajeCholga;
+
+    @Column(length = 10)
+    private String iaConfianza;
+
+    @Column(length = 10)
+    private String iaCalidad;
+
+    @Column(length = 300)
+    private String iaMotivoCalidad;
+
+    @Column(length = 300)
+    private String iaRecomendacion;
+
+    @Column(length = 60)
+    private String iaModelo;
+
+    @Column(length = 40)
+    private String iaAnalizadoPor;
+
+    private Long iaFecha;
+
     protected Muestra() {}
 
     public Muestra(String id) {
@@ -108,6 +134,31 @@ public class Muestra {
     public String getRevisadoPor() { return revisadoPor; }
     public void setRevisadoPor(String revisadoPor) { this.revisadoPor = revisadoPor; }
     public Long getActualizadaEn() { return actualizadaEn; }
+    public Integer getIaChoritos() { return iaChoritos; }
+    public Integer getIaCholgas() { return iaCholgas; }
+    public Double getIaPorcentajeCholga() { return iaPorcentajeCholga; }
+    public String getIaConfianza() { return iaConfianza; }
+    public String getIaCalidad() { return iaCalidad; }
+    public String getIaMotivoCalidad() { return iaMotivoCalidad; }
+    public String getIaRecomendacion() { return iaRecomendacion; }
+    public String getIaModelo() { return iaModelo; }
+    public String getIaAnalizadoPor() { return iaAnalizadoPor; }
+    public Long getIaFecha() { return iaFecha; }
+
+    public void registrarAnalisisIa(int choritos, int cholgas, double porcentajeCholga, String confianza,
+                                    String calidad, String motivoCalidad, String recomendacion,
+                                    String modelo, String analizadoPor, long fecha) {
+        this.iaChoritos = choritos;
+        this.iaCholgas = cholgas;
+        this.iaPorcentajeCholga = porcentajeCholga;
+        this.iaConfianza = confianza;
+        this.iaCalidad = calidad;
+        this.iaMotivoCalidad = motivoCalidad;
+        this.iaRecomendacion = recomendacion;
+        this.iaModelo = modelo;
+        this.iaAnalizadoPor = analizadoPor;
+        this.iaFecha = fecha;
+    }
 
     public Double getDensidadPorMetro() {
         return tramoCm > 0 ? Math.round(conteo * 1000.0 / tramoCm) / 10.0 : null;

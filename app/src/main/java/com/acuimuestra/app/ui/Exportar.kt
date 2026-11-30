@@ -1,5 +1,7 @@
 package com.acuimuestra.app.ui
 
+import com.acuimuestra.app.data.model.analisis
+import java.util.Locale
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
@@ -9,15 +11,22 @@ import com.acuimuestra.app.data.model.codigoMuestra
 import java.io.File
 
 object ExportadorCsv {
-    private val encabezado = listOf("codigo", "fecha_hora", "centro", "tren", "linea", "operador", "conteo", "tramo_cm", "densidad_ind_m", "estado")
+    private val encabezado = listOf("codigo", "fecha_hora", "centro", "tren", "linea", "operador", "conteo", "tramo_cm", "densidad_ind_m", "estado",
+        "ia_choritos", "ia_cholgas", "ia_porcentaje_cholga", "ia_confianza", "ia_analizado_por", "ia_fecha", "ia_modelo"
+    )
 
     fun generar(muestras: List<MuestraResumen>): String = buildString {
         appendLine(encabezado.joinToString(";"))
         muestras.forEach { m ->
+            val ia = m.analisis
             val fila = listOf(
                 codigoMuestra(m.uuid), m.fechaHora.comoFechaHora(), m.centroNombre, m.trenNombre,
                 m.lineaNombre, m.operadorNombre, m.conteo, m.tramoCm,
-                densidadTexto(m.conteo, m.tramoCm).removeSuffix(" ind/m"), m.estado.etiqueta()
+                densidadTexto(m.conteo, m.tramoCm).removeSuffix(" ind/m"), m.estado.etiqueta(),
+                ia?.choritos ?: "", ia?.cholgas ?: "",
+                ia?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it.porcentajeCholga) } ?: "",
+                ia?.confianza ?: "", ia?.analizadoPor ?: "",
+                ia?.fecha?.takeIf { it > 0 }?.comoFechaHora() ?: "", ia?.modelo ?: ""
             )
             appendLine(fila.joinToString(";") { escapar(it.toString()) })
         }
@@ -40,6 +49,7 @@ fun MuestraDetalle.resumenTexto(): String = buildString {
     pesoGramos?.let { appendLine("Peso: $it g") }
     appendLine("Observaciones: ${observaciones.ifBlank { "Sin observaciones" }}")
     comentarioSupervisor?.let { appendLine("Comentario del supervisor: $it") }
+    analisis?.let { appendLine(it.textoComentario()) }
 }
 
 fun compartirTexto(context: Context, texto: String) {

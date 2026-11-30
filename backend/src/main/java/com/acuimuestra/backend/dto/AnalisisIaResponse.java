@@ -8,4 +8,12 @@ public record AnalisisIaResponse(
         int conteoOperador,
         Double diferenciaPorcentaje,
         boolean requiereRevision,
-        String modelo) {}
+        String modelo,
+        int conteoChoritos,
+        int conteoCholgas,
+        double porcentajeCholga,
+        String confianza,
+        String motivoCalidad,
+        String recomendacion,
+        String analizadoPor,
+        long fechaAnalisis) {}

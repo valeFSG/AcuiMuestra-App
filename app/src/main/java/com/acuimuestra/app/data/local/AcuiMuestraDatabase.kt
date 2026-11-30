@@ -1,5 +1,8 @@
 package com.acuimuestra.app.data.local
 
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
@@ -12,7 +15,7 @@ import com.acuimuestra.app.data.model.Usuario
 
 @Database(
     entities = [Usuario::class, Centro::class, Tren::class, Linea::class, Muestra::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AcuiMuestraDatabase : RoomDatabase() {
@@ -21,6 +24,12 @@ abstract class AcuiMuestraDatabase : RoomDatabase() {
     abstract fun muestraDao(): MuestraDao
 
     companion object {
+        val MIGRACION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE muestras ADD COLUMN analisisIa TEXT")
+            }
+        }
+
         @Volatile private var instancia: AcuiMuestraDatabase? = null
 
         fun obtener(context: Context): AcuiMuestraDatabase =
@@ -30,6 +39,7 @@ abstract class AcuiMuestraDatabase : RoomDatabase() {
                     AcuiMuestraDatabase::class.java,
                     "acuimuestra.db"
                 )
+                    .addMigrations(MIGRACION_6_7)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instancia = it }
