@@ -7,10 +7,12 @@ import androidx.datastore.preferences.core.preferencesOf
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import com.acuimuestra.app.data.model.Ubicacion
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PreferenciasRepositoryTest {
@@ -57,5 +59,26 @@ class PreferenciasRepositoryTest {
         assertEquals(ModoTema.CLARO, ModoTema.SISTEMA.siguiente())
         assertEquals(ModoTema.OSCURO, ModoTema.CLARO.siguiente())
         assertEquals(ModoTema.SISTEMA, ModoTema.OSCURO.siguiente())
+    }
+
+    @Test
+    fun ultimaUbicacion_sinDatos_esNula() = runTest {
+        assertNull(repositorioCon(emptyPreferences()).ultimaUbicacion())
+        val incompleta = preferencesOf(PreferenciasRepository.CLAVE_CENTRO to 1L, PreferenciasRepository.CLAVE_TREN to 2L)
+        assertNull(repositorioCon(incompleta).ultimaUbicacion())
+        assertNull(repositorioCon(preferencesOf(PreferenciasRepository.CLAVE_CENTRO to 1L)).ultimaUbicacion())
+    }
+
+    @Test
+    fun recordarUbicacion_laGuardaYLaLee() = runTest {
+        val guardadas = mutableListOf<Preferences>()
+        coEvery { dataStore.updateData(any()) } coAnswers {
+            val transformar = firstArg<suspend (Preferences) -> Preferences>()
+            transformar(emptyPreferences()).also { guardadas += it }
+        }
+
+        repositorioCon(emptyPreferences()).recordarUbicacion(Ubicacion(1, 2, 3))
+
+        assertEquals(Ubicacion(1, 2, 3), repositorioCon(guardadas.single()).ultimaUbicacion())
     }
 }

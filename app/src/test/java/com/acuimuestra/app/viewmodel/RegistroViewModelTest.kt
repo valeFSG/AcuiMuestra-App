@@ -6,10 +6,12 @@ import com.acuimuestra.app.data.model.Centro
 import com.acuimuestra.app.data.model.Linea
 import com.acuimuestra.app.data.model.Muestra
 import com.acuimuestra.app.data.model.Tren
+import com.acuimuestra.app.data.model.Ubicacion
 import com.acuimuestra.app.data.model.Usuario
 import com.acuimuestra.app.data.remote.HoraRegistro
 import com.acuimuestra.app.data.remote.RelojRed
 import com.acuimuestra.app.data.repository.CatalogoRepository
+import com.acuimuestra.app.data.repository.MemoriaUbicacion
 import com.acuimuestra.app.data.repository.MuestraRepository
 import com.acuimuestra.app.data.repository.UsuarioRepository
 import io.mockk.coEvery
@@ -315,5 +317,62 @@ class RegistroViewModelTest {
         assertNull(ReglasRegistro.densidadPorMetro(185, 0))
         assertNull(ReglasRegistro.densidadPorMetro(null, 30))
         assertNull(ReglasRegistro.densidadPorMetro(0, 30))
+    }
+
+    private class MemoriaFalsa(var guardada: Ubicacion? = null, val falla: Boolean = false) : MemoriaUbicacion {
+        override suspend fun ultimaUbicacion(): Ubicacion? = if (falla) error("sin datastore") else guardada
+        override suspend fun recordarUbicacion(ubicacion: Ubicacion) {
+            guardada = ubicacion
+        }
+    }
+
+    @Test
+    fun conUltimaUbicacion_seCompletaSola() = runTest {
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(Ubicacion(2, 3, 1)))
+        observar()
+
+        assertEquals(2L, formulario.centroId)
+        assertEquals(3L, formulario.trenId)
+        assertEquals(1L, formulario.lineaId)
+        assertTrue(formulario.ubicacionRecordada)
+        assertTrue(viewModel.validarUbicacion())
+    }
+
+    @Test
+    fun cambiarCentro_quitaElAvisoDeUbicacionRecordada() = runTest {
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(Ubicacion(2, 3, 1)))
+        observar()
+
+        viewModel.seleccionarCentro(1)
+
+        assertFalse(formulario.ubicacionRecordada)
+        assertNull(formulario.trenId)
+    }
+
+    @Test
+    fun sinMemoriaOConError_quedaVacio() = runTest {
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa())
+        observar()
+        assertNull(formulario.centroId)
+
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(falla = true))
+        assertNull(viewModel.estado.value.formulario.centroId)
+    }
+
+    @Test
+    fun guardar_recuerdaLaUbicacionYLaUsaEnLaSiguiente() = runTest {
+        val memoria = MemoriaFalsa()
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, memoria)
+        observar()
+        completarUbicacion()
+        viewModel.onConteoChange("120")
+
+        viewModel.guardar()
+        viewModel.reiniciar()
+
+        assertEquals(Ubicacion(1, 1, 1), memoria.guardada)
+        assertEquals(1L, formulario.lineaId)
+        assertTrue(formulario.ubicacionRecordada)
+        assertNull(formulario.muestraGuardadaId)
     }
 }
