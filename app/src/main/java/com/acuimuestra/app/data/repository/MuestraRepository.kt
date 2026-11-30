@@ -1,5 +1,6 @@
 package com.acuimuestra.app.data.repository
 
+import com.acuimuestra.app.data.model.AnalisisGuardado
 import com.acuimuestra.app.data.local.MuestraDao
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.Muestra
@@ -40,6 +41,10 @@ class MuestraRepository(
     fun detalle(id: Long): Flow<MuestraDetalle?> = dao.observarDetalle(id)
 
     fun pendientes(): Flow<Int> = dao.contarPendientes()
+
+    suspend fun guardarAnalisisIa(id: Long, analisis: AnalisisGuardado) {
+        dao.guardarAnalisisIa(id, analisis.aJson())
+    }
 
     suspend fun revisar(id: Long, estado: EstadoRevision, comentario: String?) {
         dao.actualizarEstado(id, estado, comentario?.trim()?.ifBlank { null }, usuarioActual())

@@ -1,5 +1,6 @@
 package com.acuimuestra.app.data.remote
 
+import com.acuimuestra.app.data.model.AnalisisGuardado
 import com.acuimuestra.app.BuildConfig
 import com.acuimuestra.app.data.model.EstadoRevision
 import okhttp3.OkHttpClient
@@ -63,8 +64,33 @@ data class AnalisisIa(
     val conteoOperador: Int,
     val diferenciaPorcentaje: Double?,
     val requiereRevision: Boolean,
-    val modelo: String
-)
+    val modelo: String,
+    val conteoChoritos: Int? = null,
+    val conteoCholgas: Int? = null,
+    val porcentajeCholga: Double? = null,
+    val confianza: String? = null,
+    val motivoCalidad: String? = null,
+    val recomendacion: String? = null,
+    val analizadoPor: String? = null,
+    val fechaAnalisis: Long? = null
+) {
+    fun aGuardado(usuario: String?, ahora: Long = System.currentTimeMillis()): AnalisisGuardado {
+        val choritos = conteoChoritos ?: conteoEstimado
+        val cholgas = conteoCholgas ?: if (hayCholgas) 1 else 0
+        return AnalisisGuardado(
+            choritos = choritos,
+            cholgas = cholgas,
+            porcentajeCholga = porcentajeCholga ?: AnalisisGuardado.porcentaje(choritos, cholgas),
+            confianza = confianza,
+            calidadFoto = calidadFoto,
+            motivoCalidad = motivoCalidad,
+            recomendacion = recomendacion ?: comentario.ifBlank { null },
+            modelo = modelo,
+            analizadoPor = analizadoPor ?: usuario,
+            fecha = fechaAnalisis ?: ahora
+        )
+    }
+}
 
 data class MuestraEnvio(
     val id: String,
@@ -99,8 +125,36 @@ data class MuestraRemota(
     val comentarioSupervisor: String?,
     val conteoMarcado: Int? = null,
     val tieneFoto: Boolean = false,
-    val revisadoPor: String? = null
-)
+    val revisadoPor: String? = null,
+    val iaChoritos: Int? = null,
+    val iaCholgas: Int? = null,
+    val iaPorcentajeCholga: Double? = null,
+    val iaConfianza: String? = null,
+    val iaCalidad: String? = null,
+    val iaMotivoCalidad: String? = null,
+    val iaRecomendacion: String? = null,
+    val iaModelo: String? = null,
+    val iaAnalizadoPor: String? = null,
+    val iaFecha: Long? = null
+) {
+    fun analisis(): AnalisisGuardado? {
+        val choritos = iaChoritos ?: return null
+        val fecha = iaFecha ?: return null
+        val cholgas = iaCholgas ?: 0
+        return AnalisisGuardado(
+            choritos = choritos,
+            cholgas = cholgas,
+            porcentajeCholga = iaPorcentajeCholga ?: AnalisisGuardado.porcentaje(choritos, cholgas),
+            confianza = iaConfianza,
+            calidadFoto = iaCalidad,
+            motivoCalidad = iaMotivoCalidad,
+            recomendacion = iaRecomendacion,
+            modelo = iaModelo,
+            analizadoPor = iaAnalizadoPor,
+            fecha = fecha
+        )
+    }
+}
 
 data class CambioEstadoEnvio(val estado: EstadoRevision, val comentario: String?)
 

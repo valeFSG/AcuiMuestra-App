@@ -51,6 +51,7 @@ class DetalleViewModelTest {
         every { usuarios.usuarioActual } returns sesion
         coEvery { muestraRepository.revisar(any(), any(), any()) } just runs
         coEvery { muestraRepository.corregir(any(), any(), any(), any(), any(), any(), any()) } just runs
+        coEvery { muestraRepository.guardarAnalisisIa(any(), any()) } just runs
         viewModel = DetalleViewModel(7, muestraRepository, usuarios)
     }
 
@@ -223,6 +224,39 @@ class DetalleViewModelTest {
         viewModel.analizarConIa()
 
         assertEquals(EstadoAnalisisIa.Listo(resultadoIa), estado.analisis)
+        coVerify { muestraRepository.guardarAnalisisIa(7, match { it.choritos == 150 && it.analizadoPor == "supervisor" }) }
+        assertEquals(150, estado.analisisVigente?.choritos)
+    }
+
+    @Test
+    fun agregarAnalisisAlComentario_completaElComentarioUnaSolaVez() = runTest {
+        coEvery { analisisIa.analizar("u-7") } returns Result.success(resultadoIa)
+        viewModel = conIa()
+        observar()
+        viewModel.agregarAnalisisAlComentario()
+        assertEquals("", estado.comentario)
+
+        viewModel.analizarConIa()
+        viewModel.onComentarioChange("Revisar zona norte")
+        viewModel.agregarAnalisisAlComentario()
+        viewModel.agregarAnalisisAlComentario()
+
+        val lineas = estado.comentario.lines()
+        assertEquals(2, lineas.size)
+        assertEquals("Revisar zona norte", lineas[0])
+        assertTrue(lineas[1].startsWith("Análisis IA: 150 choritos y 1 cholgas"))
+    }
+
+    @Test
+    fun analisisGuardado_seMuestraAunqueNoSeHayaAnalizadoAhora() = runTest {
+        muestra.value = Datos.detalle().copy(
+            analisisIa = com.acuimuestra.app.data.model.AnalisisGuardado(choritos = 90, cholgas = 10, porcentajeCholga = 10.0).aJson()
+        )
+        observar()
+
+        assertEquals(90, estado.analisisVigente?.choritos)
+        viewModel.agregarAnalisisAlComentario()
+        assertTrue(estado.comentario.startsWith("Análisis IA: 90 choritos y 10 cholgas"))
     }
 
     @Test
