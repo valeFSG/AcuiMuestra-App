@@ -19,5 +19,8 @@ public record MuestraRequest(
         @NotNull(message = "La fecha y hora es obligatoria") Long fechaHora,
         Boolean horaVerificada,
         @Size(max = 120) String fotoNombre,
-        @Min(value = 1, message = "Debe ser mayor a 0") Integer conteoMarcado
+        @Min(value = 1, message = "Debe ser mayor a 0") Integer conteoMarcado,
+        @DecimalMin(value = "-90", message = "Latitud inválida") @DecimalMax(value = "90", message = "Latitud inválida") Double latitud,
+        @DecimalMin(value = "-180", message = "Longitud inválida") @DecimalMax(value = "180", message = "Longitud inválida") Double longitud,
+        @DecimalMin(value = "0", message = "Precisión inválida") Double precisionGpsM
 ) {}

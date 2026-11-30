@@ -1,5 +1,7 @@
 package com.acuimuestra.app.viewmodel
 
+import com.acuimuestra.app.data.local.PosicionGps
+import com.acuimuestra.app.data.local.ProveedorGps
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -19,6 +21,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 data class Marca(val x: Float, val y: Float)
+
+enum class EstadoGps { INACTIVO, BUSCANDO, LISTO, SIN_SENAL, SIN_PERMISO }
 
 enum class CampoRegistro { CENTRO, TREN, LINEA, FECHA, TRAMO, CONTEO, OBSERVACIONES, CALIBRE, PESO }
 
@@ -41,7 +45,9 @@ data class FormularioRegistro(
     val errorGeneral: String? = null,
     val fechaGuardada: Long? = null,
     val horaVerificada: Boolean = true,
-    val ubicacionRecordada: Boolean = false
+    val ubicacionRecordada: Boolean = false,
+    val posicion: PosicionGps? = null,
+    val estadoGps: EstadoGps = EstadoGps.INACTIVO
 )
 
 data class RegistroUiState(
@@ -106,7 +112,8 @@ class RegistroViewModel(
     catalogoRepository: CatalogoRepository,
     private val usuarioRepository: UsuarioRepository,
     private val relojRed: RelojRed,
-    private val memoria: MemoriaUbicacion? = null
+    private val memoria: MemoriaUbicacion? = null,
+    private val gps: ProveedorGps? = null
 ) : ViewModel() {
 
     private val formulario = MutableStateFlow(FormularioRegistro())
@@ -149,6 +156,20 @@ class RegistroViewModel(
     fun seleccionarLinea(id: Long) = formulario.update {
         it.copy(lineaId = id, ubicacionRecordada = false, errores = it.errores - CampoRegistro.LINEA)
     }
+
+    fun capturarGps() {
+        val proveedor = gps ?: return
+        if (formulario.value.estadoGps == EstadoGps.BUSCANDO) return
+        formulario.update { it.copy(estadoGps = EstadoGps.BUSCANDO) }
+        viewModelScope.launch {
+            val posicion = runCatching { proveedor.posicionActual() }.getOrNull()
+            formulario.update {
+                it.copy(posicion = posicion, estadoGps = if (posicion == null) EstadoGps.SIN_SENAL else EstadoGps.LISTO)
+            }
+        }
+    }
+
+    fun gpsSinPermiso() = formulario.update { it.copy(estadoGps = EstadoGps.SIN_PERMISO) }
 
     fun onFechaHoraChange(millis: Long) = actualizar(CampoRegistro.FECHA) { it.copy(fechaHora = millis) }
     fun onTramoChange(valor: String) = actualizar(CampoRegistro.TRAMO) { it.copy(tramoCm = valor) }
@@ -223,7 +244,10 @@ class RegistroViewModel(
                         fotoUri = f.fotoUri,
                         calibrePromedioMm = ReglasRegistro.aDecimal(f.calibrePromedioMm),
                         pesoGramos = ReglasRegistro.aDecimal(f.pesoGramos),
-                        conteoMarcado = f.conteoMarcado
+                        conteoMarcado = f.conteoMarcado,
+                        latitud = f.posicion?.latitud,
+                        longitud = f.posicion?.longitud,
+                        precisionGpsM = f.posicion?.precisionM
                     )
                 )
             }.onSuccess { id ->
@@ -270,7 +294,7 @@ class RegistroViewModel(
                 val contenedor = contenedor()
                 RegistroViewModel(
                     contenedor.muestraRepository, contenedor.catalogoRepository, contenedor.usuarioRepository,
-                    contenedor.relojRed, contenedor.preferenciasRepository
+                    contenedor.relojRed, contenedor.preferenciasRepository, contenedor.proveedorGps
                 )
             }
         }

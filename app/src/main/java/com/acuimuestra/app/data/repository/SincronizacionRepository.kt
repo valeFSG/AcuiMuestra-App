@@ -100,7 +100,10 @@ class SincronizacionRepository(
             usuarioCambio = local?.usuarioCambio,
             revisadoPor = remota.revisadoPor ?: local?.revisadoPor,
             conteoMarcado = remota.conteoMarcado,
-            analisisIa = remota.analisis()?.aJson() ?: local?.analisisIa
+            analisisIa = remota.analisis()?.aJson() ?: local?.analisisIa,
+            latitud = remota.latitud ?: local?.latitud,
+            longitud = remota.longitud ?: local?.longitud,
+            precisionGpsM = remota.precisionGpsM ?: local?.precisionGpsM
         )
     }
 
@@ -160,5 +163,8 @@ fun MuestraPendiente.aEnvio() = MuestraEnvio(
     fechaHora = muestra.fechaHora,
     horaVerificada = muestra.horaVerificada,
     fotoNombre = muestra.fotoUri?.substringAfterLast('/'),
-    conteoMarcado = muestra.conteoMarcado
+    conteoMarcado = muestra.conteoMarcado,
+    latitud = muestra.latitud,
+    longitud = muestra.longitud,
+    precisionGpsM = muestra.precisionGpsM
 )

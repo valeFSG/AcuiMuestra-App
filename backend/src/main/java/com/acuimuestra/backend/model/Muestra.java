@@ -60,6 +60,12 @@ public class Muestra {
 
     private Long actualizadaEn;
 
+    private Double latitud;
+
+    private Double longitud;
+
+    private Double precisionGpsM;
+
     private Integer iaChoritos;
 
     private Integer iaCholgas;
@@ -134,6 +140,16 @@ public class Muestra {
     public String getRevisadoPor() { return revisadoPor; }
     public void setRevisadoPor(String revisadoPor) { this.revisadoPor = revisadoPor; }
     public Long getActualizadaEn() { return actualizadaEn; }
+    public Double getLatitud() { return latitud; }
+    public Double getLongitud() { return longitud; }
+    public Double getPrecisionGpsM() { return precisionGpsM; }
+
+    public void setUbicacionGps(Double latitud, Double longitud, Double precisionGpsM) {
+        this.latitud = latitud;
+        this.longitud = longitud;
+        this.precisionGpsM = precisionGpsM;
+    }
+
     public Integer getIaChoritos() { return iaChoritos; }
     public Integer getIaCholgas() { return iaCholgas; }
     public Double getIaPorcentajeCholga() { return iaPorcentajeCholga; }

@@ -105,7 +105,10 @@ data class MuestraEnvio(
     val fechaHora: Long,
     val horaVerificada: Boolean,
     val fotoNombre: String?,
-    val conteoMarcado: Int? = null
+    val conteoMarcado: Int? = null,
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val precisionGpsM: Double? = null
 )
 
 data class MuestraRemota(
@@ -135,7 +138,10 @@ data class MuestraRemota(
     val iaRecomendacion: String? = null,
     val iaModelo: String? = null,
     val iaAnalizadoPor: String? = null,
-    val iaFecha: Long? = null
+    val iaFecha: Long? = null,
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val precisionGpsM: Double? = null
 ) {
     fun analisis(): AnalisisGuardado? {
         val choritos = iaChoritos ?: return null
