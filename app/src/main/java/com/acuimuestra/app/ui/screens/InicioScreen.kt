@@ -1,5 +1,11 @@
 package com.acuimuestra.app.ui.screens
 
+import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import com.acuimuestra.app.data.model.EstadoRevision
+import com.acuimuestra.app.viewmodel.AvisoInicio
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
@@ -49,10 +55,12 @@ fun InicioScreen(
     onNuevaMuestra: () -> Unit,
     onHistorial: () -> Unit,
     onCerrarSesion: () -> Unit,
+    onAviso: (EstadoRevision) -> Unit = { onHistorial() },
     viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val usuario by viewModel.usuario.collectAsStateWithLifecycle()
     val marina by viewModel.marina.collectAsStateWithLifecycle()
+    val aviso by viewModel.aviso.collectAsStateWithLifecycle()
 
     LaunchedEffect(usuario) {
         if (usuario == null) onCerrarSesion()
@@ -116,6 +124,8 @@ fun InicioScreen(
             Modifier.padding(24.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            aviso?.let { TarjetaAviso(it, esObservacion = actual.rol == Rol.OPERADOR, onClick = { onAviso(it.estado) }) }
+
             TarjetaMarina(marina, onReintentar = viewModel::cargarMarina)
 
             Text("¿Qué quieres hacer hoy?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -284,3 +294,37 @@ private fun DatoMarino(etiqueta: String, valor: String, modifier: Modifier = Mod
 
 private fun Double?.formatear(unidad: String): String =
     this?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f %s", it, unidad) } ?: "—"
+
+@Composable
+private fun TarjetaAviso(aviso: AvisoInicio, esObservacion: Boolean, onClick: () -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        color = if (esObservacion) colores.errorContainer else colores.tertiaryContainer,
+        contentColor = if (esObservacion) colores.onErrorContainer else colores.onTertiaryContainer,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                color = LocalContentColor.current.copy(alpha = 0.12f),
+                contentColor = LocalContentColor.current,
+                shape = CircleShape,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (esObservacion) Icons.Outlined.ReportProblem else Icons.Outlined.NotificationsActive,
+                        contentDescription = null
+                    )
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(aviso.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(aviso.texto, style = MaterialTheme.typography.bodyMedium)
+            }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Ver muestras")
+        }
+    }
+}

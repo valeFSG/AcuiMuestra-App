@@ -107,4 +107,11 @@ class MuestraRepositoryTest {
         coVerify { dao.guardarAnalisisIa(7, match { it.contains("\"choritos\":120") }) }
         assertEquals(0, cambios)
     }
+
+    @Test
+    fun contarPorEstado_delegaEnElDao() = runTest {
+        every { dao.contarPorEstado(EstadoRevision.OBSERVADO, 1) } returns flowOf(4)
+
+        assertEquals(4, repositorio.contarPorEstado(EstadoRevision.OBSERVADO, 1).first())
+    }
 }

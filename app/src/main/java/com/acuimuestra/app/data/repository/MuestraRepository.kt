@@ -42,6 +42,8 @@ class MuestraRepository(
 
     fun pendientes(): Flow<Int> = dao.contarPendientes()
 
+    fun contarPorEstado(estado: EstadoRevision, operadorId: Long? = null): Flow<Int> = dao.contarPorEstado(estado, operadorId)
+
     suspend fun guardarAnalisisIa(id: Long, analisis: AnalisisGuardado) {
         dao.guardarAnalisisIa(id, analisis.aJson())
     }
