@@ -5,6 +5,31 @@ import com.acuimuestra.app.data.model.*
 
 object DatosPrueba {
 
+    private val CENTROS = listOf("Centro Ficticio Norte", "Centro Ficticio Sur", "Centro Ficticio Estero")
+    private const val TRENES_POR_CENTRO = 8
+    private const val LINEAS_POR_TREN = 20
+
+    suspend fun asegurarCatalogo(db: AcuiMuestraDatabase) {
+        val catalogo = db.catalogoDao()
+        if (catalogo.contarLineas() >= CENTROS.size * TRENES_POR_CENTRO * LINEAS_POR_TREN) return
+        db.withTransaction {
+            CENTROS.forEach { nombreCentro ->
+                val centroId = catalogo.idCentro(nombreCentro) ?: catalogo.insertarCentro(Centro(nombre = nombreCentro))
+                (1..TRENES_POR_CENTRO).forEach { t ->
+                    val nombreTren = "Tren $t"
+                    val trenId = catalogo.idTren(centroId, nombreTren)
+                        ?: catalogo.insertarTren(Tren(centroId = centroId, nombre = nombreTren))
+                    (1..LINEAS_POR_TREN).forEach { l ->
+                        val nombreLinea = "Línea $l"
+                        if (catalogo.idLinea(trenId, nombreLinea) == null) {
+                            catalogo.insertarLinea(Linea(trenId = trenId, nombre = nombreLinea))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun cargarSiVacia(db: AcuiMuestraDatabase) {
         if (db.usuarioDao().contar() > 0) return
         db.withTransaction {

@@ -8,8 +8,10 @@ import com.acuimuestra.app.data.model.Centro
 import com.acuimuestra.app.data.model.Linea
 import com.acuimuestra.app.data.model.Muestra
 import com.acuimuestra.app.data.model.Tren
+import com.acuimuestra.app.data.model.Ubicacion
 import com.acuimuestra.app.data.remote.RelojRed
 import com.acuimuestra.app.data.repository.CatalogoRepository
+import com.acuimuestra.app.data.repository.MemoriaUbicacion
 import com.acuimuestra.app.data.repository.MuestraRepository
 import com.acuimuestra.app.data.repository.UsuarioRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +40,8 @@ data class FormularioRegistro(
     val muestraGuardadaId: Long? = null,
     val errorGeneral: String? = null,
     val fechaGuardada: Long? = null,
-    val horaVerificada: Boolean = true
+    val horaVerificada: Boolean = true,
+    val ubicacionRecordada: Boolean = false
 )
 
 data class RegistroUiState(
@@ -102,10 +105,26 @@ class RegistroViewModel(
     private val muestraRepository: MuestraRepository,
     catalogoRepository: CatalogoRepository,
     private val usuarioRepository: UsuarioRepository,
-    private val relojRed: RelojRed
+    private val relojRed: RelojRed,
+    private val memoria: MemoriaUbicacion? = null
 ) : ViewModel() {
 
     private val formulario = MutableStateFlow(FormularioRegistro())
+
+    init {
+        cargarUltimaUbicacion()
+    }
+
+    private fun cargarUltimaUbicacion() {
+        val fuente = memoria ?: return
+        viewModelScope.launch {
+            val ultima = runCatching { fuente.ultimaUbicacion() }.getOrNull() ?: return@launch
+            formulario.update {
+                if (it.centroId != null) it
+                else it.copy(centroId = ultima.centroId, trenId = ultima.trenId, lineaId = ultima.lineaId, ubicacionRecordada = true)
+            }
+        }
+    }
 
     private val trenes = formulario.map { it.centroId }.distinctUntilChanged()
         .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else catalogoRepository.trenes(id) }
@@ -120,15 +139,15 @@ class RegistroViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RegistroUiState())
 
     fun seleccionarCentro(id: Long) = formulario.update {
-        it.copy(centroId = id, trenId = null, lineaId = null, errores = it.errores - CampoRegistro.CENTRO)
+        it.copy(centroId = id, trenId = null, lineaId = null, ubicacionRecordada = false, errores = it.errores - CampoRegistro.CENTRO)
     }
 
     fun seleccionarTren(id: Long) = formulario.update {
-        it.copy(trenId = id, lineaId = null, errores = it.errores - CampoRegistro.TREN)
+        it.copy(trenId = id, lineaId = null, ubicacionRecordada = false, errores = it.errores - CampoRegistro.TREN)
     }
 
     fun seleccionarLinea(id: Long) = formulario.update {
-        it.copy(lineaId = id, errores = it.errores - CampoRegistro.LINEA)
+        it.copy(lineaId = id, ubicacionRecordada = false, errores = it.errores - CampoRegistro.LINEA)
     }
 
     fun onFechaHoraChange(millis: Long) = actualizar(CampoRegistro.FECHA) { it.copy(fechaHora = millis) }
@@ -208,6 +227,7 @@ class RegistroViewModel(
                     )
                 )
             }.onSuccess { id ->
+                runCatching { memoria?.recordarUbicacion(Ubicacion(centroId, trenId, lineaId)) }
                 formulario.update {
                     it.copy(
                         guardando = false,
@@ -224,6 +244,7 @@ class RegistroViewModel(
 
     fun reiniciar() {
         formulario.value = FormularioRegistro()
+        cargarUltimaUbicacion()
     }
 
     private fun actualizar(campo: CampoRegistro, cambio: (FormularioRegistro) -> FormularioRegistro) =
@@ -247,7 +268,10 @@ class RegistroViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val contenedor = contenedor()
-                RegistroViewModel(contenedor.muestraRepository, contenedor.catalogoRepository, contenedor.usuarioRepository, contenedor.relojRed)
+                RegistroViewModel(
+                    contenedor.muestraRepository, contenedor.catalogoRepository, contenedor.usuarioRepository,
+                    contenedor.relojRed, contenedor.preferenciasRepository
+                )
             }
         }
     }
