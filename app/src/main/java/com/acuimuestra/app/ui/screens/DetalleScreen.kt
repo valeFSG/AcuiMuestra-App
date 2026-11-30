@@ -38,6 +38,8 @@ import com.acuimuestra.app.viewmodel.DetalleUiState
 import com.acuimuestra.app.viewmodel.EstadoAnalisisIa
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.PostAdd
+import com.acuimuestra.app.data.model.AnalisisGuardado
 import java.util.Locale
 import com.acuimuestra.app.viewmodel.DetalleViewModel
 import com.acuimuestra.app.viewmodel.FormularioCorreccion
@@ -111,8 +113,16 @@ fun DetalleScreen(
                             else MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    if (estado.puedeAnalizar) {
-                        TarjetaAnalisisIa(estado.analisis, onAnalizar = viewModel::analizarConIa)
+                    if (estado.puedeAnalizar || estado.analisisVigente != null) {
+                        TarjetaAnalisisIa(
+                            estado = estado.analisis,
+                            guardado = estado.analisisVigente,
+                            conteoOperador = muestra.conteo,
+                            puedeAnalizar = estado.puedeAnalizar,
+                            puedeComentar = estado.puedeRevisar,
+                            onAnalizar = viewModel::analizarConIa,
+                            onAgregarComentario = viewModel::agregarAnalisisAlComentario
+                        )
                     }
                     val context = LocalContext.current
                     OutlinedButton(
@@ -263,70 +273,128 @@ private fun Metrica(
 }
 
 @Composable
-private fun TarjetaAnalisisIa(estado: EstadoAnalisisIa, onAnalizar: () -> Unit) {
+private fun TarjetaAnalisisIa(
+    estado: EstadoAnalisisIa,
+    guardado: AnalisisGuardado?,
+    conteoOperador: Int,
+    puedeAnalizar: Boolean,
+    puedeComentar: Boolean,
+    onAnalizar: () -> Unit,
+    onAgregarComentario: () -> Unit
+) {
     Seccion("Análisis con IA") {
-        when (estado) {
-            EstadoAnalisisIa.Inactivo -> {
-                Text(
-                    "Segunda opinión sobre la foto: individuos estimados, presencia de cholgas y calidad de la imagen.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = onAnalizar,
+        when {
+            estado == EstadoAnalisisIa.Cargando -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text("Analizando la foto: choritos, cholgas y calidad…", style = MaterialTheme.typography.bodyMedium)
+            }
+
+            guardado != null -> ResultadoIa(guardado, conteoOperador)
+
+            puedeAnalizar -> Text(
+                "Segunda opinión sobre la foto: cuenta choritos y cholgas por separado, calcula el % de cholga, " +
+                    "evalúa la calidad de la imagen y sugiere qué hacer. El resultado queda guardado en la muestra.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (estado is EstadoAnalisisIa.Error) {
+            Text(estado.mensaje, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+
+        if (estado != EstadoAnalisisIa.Cargando) {
+            if (guardado != null && puedeComentar) {
+                OutlinedButton(
+                    onClick = onAgregarComentario,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.PostAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Analizar con IA", fontWeight = FontWeight.SemiBold)
+                    Text("Agregar análisis al comentario")
                 }
             }
-
-            EstadoAnalisisIa.Cargando -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(12.dp))
-                Text("Analizando la foto…", style = MaterialTheme.typography.bodyMedium)
-            }
-
-            is EstadoAnalisisIa.Listo -> {
-                val r = estado.resultado
-                Dato("Individuos estimados por la IA", r.conteoEstimado.toString())
-                Dato(
-                    "Conteo registrado",
-                    r.conteoOperador.toString() + (r.diferenciaPorcentaje?.let {
-                        " · diferencia " + String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) + " %"
-                    } ?: "")
-                )
-                Dato("Cholgas", if (r.hayCholgas) "Se ven cholgas en la foto" else "No se ven cholgas")
-                Dato("Calidad de la foto", r.calidadFoto.replaceFirstChar { it.uppercase() })
-                if (r.comentario.isNotBlank()) Dato("Comentario", r.comentario)
-                Surface(
-                    color = if (r.requiereRevision) MaterialTheme.colorScheme.tertiaryContainer
-                    else MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        if (r.requiereRevision) "Conviene revisar: la IA ve diferencias, cholgas o una foto poco clara"
-                        else "Coincide con el registro del operador",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(12.dp)
-                    )
+            if (puedeAnalizar) {
+                if (guardado == null) {
+                    Button(
+                        onClick = onAnalizar,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (estado is EstadoAnalisisIa.Error) "Reintentar" else "Analizar con IA", fontWeight = FontWeight.SemiBold)
+                    }
+                } else {
+                    TextButton(onClick = onAnalizar) { Text("Analizar de nuevo") }
                 }
-                Text(
-                    "Estimación de ${r.modelo}. Es una segunda opinión: no reemplaza el conteo del operador.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                TextButton(onClick = onAnalizar) { Text("Analizar de nuevo") }
             }
+        }
+    }
+}
 
-            is EstadoAnalisisIa.Error -> {
-                Text(estado.mensaje, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                OutlinedButton(onClick = onAnalizar, modifier = Modifier.fillMaxWidth()) { Text("Reintentar") }
-            }
+@Composable
+private fun ResultadoIa(r: AnalisisGuardado, conteoOperador: Int) {
+    val local = Locale.forLanguageTag("es-CL")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        CifraIa("Choritos", r.choritos.toString(), Modifier.weight(1f))
+        CifraIa("Cholgas", r.cholgas.toString(), Modifier.weight(1f))
+        CifraIa("% cholga", String.format(local, "%.1f", r.porcentajeCholga), Modifier.weight(1f))
+    }
+    Dato(
+        "Conteo registrado por el operador",
+        conteoOperador.toString() + (r.diferenciaPorcentaje(conteoOperador)?.let {
+            " · diferencia " + String.format(local, "%.1f", it) + " % con la IA"
+        } ?: "")
+    )
+    r.confianza?.let { Dato("Confianza de la IA", it.replaceFirstChar { c -> c.uppercase() }) }
+    r.calidadFoto?.let { calidad ->
+        Dato(
+            "Calidad de la foto",
+            calidad.replaceFirstChar { it.uppercase() } + (r.motivoCalidad?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
+        )
+    }
+    r.recomendacion?.takeIf { it.isNotBlank() }?.let { Dato("Recomendación", it) }
+    val motivos = r.motivosRevision(conteoOperador)
+    val revisar = motivos.isNotEmpty()
+    Surface(
+        color = if (revisar) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            if (revisar) "Conviene revisar: " + motivos.joinToString(", ") + "."
+            else "Coincide con el registro del operador",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+    Text(
+        buildString {
+            append("Analizado")
+            r.analizadoPor?.let { append(" por $it") }
+            if (r.fecha > 0) append(" el ${r.fecha.comoFechaHora()}")
+            r.modelo?.let { append(" con $it") }
+            append(". Es una segunda opinión: no reemplaza el conteo del operador.")
+        },
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun CifraIa(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier
+    ) {
+        Column(Modifier.padding(vertical = 10.dp, horizontal = 12.dp)) {
+            Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

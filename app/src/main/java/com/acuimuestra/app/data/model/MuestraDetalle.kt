@@ -21,5 +21,6 @@ data class MuestraDetalle(
     val horaVerificada: Boolean,
     val sincronizada: Boolean,
     val conteoMarcado: Int? = null,
-    val revisorNombre: String? = null
+    val revisorNombre: String? = null,
+    val analisisIa: String? = null
 )

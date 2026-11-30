@@ -12,5 +12,6 @@ data class MuestraResumen(
     val sincronizada: Boolean,
     val tramoCm: Int = 0,
     val observaciones: String = "",
-    val uuid: String = ""
+    val uuid: String = "",
+    val analisisIa: String? = null
 )

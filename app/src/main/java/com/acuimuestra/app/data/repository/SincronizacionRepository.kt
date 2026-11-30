@@ -99,7 +99,8 @@ class SincronizacionRepository(
             sincronizada = true,
             usuarioCambio = local?.usuarioCambio,
             revisadoPor = remota.revisadoPor ?: local?.revisadoPor,
-            conteoMarcado = remota.conteoMarcado
+            conteoMarcado = remota.conteoMarcado,
+            analisisIa = remota.analisis()?.aJson() ?: local?.analisisIa
         )
     }
 

@@ -241,6 +241,23 @@ class SincronizacionRepositoryTest {
     }
 
     @Test
+    fun recibir_guardaElAnalisisIaDelServidor() = runTest {
+        coEvery { muestraDao.buscarPorUuid(any()) } returns null
+        coEvery { api.listar(any()) } returns listOf(
+            remota().copy(iaChoritos = 170, iaCholgas = 30, iaConfianza = "media", iaModelo = "gemini", iaAnalizadoPor = "supervisor", iaFecha = 99L)
+        )
+        val guardada = slot<Muestra>()
+        coEvery { muestraDao.insertar(capture(guardada)) } returns 20L
+
+        repositorio.recibir()
+
+        val analisis = com.acuimuestra.app.data.model.AnalisisGuardado.desdeJson(guardada.captured.analisisIa)
+        assertEquals(170, analisis?.choritos)
+        assertEquals(15.0, analisis!!.porcentajeCholga, 0.0)
+        assertEquals("supervisor", analisis.analizadoPor)
+    }
+
+    @Test
     fun sincronizar_enviaYRecibe() = runTest {
         coEvery { muestraDao.pendientes() } returns listOf(pendiente(Datos.muestra()))
         coEvery { muestraDao.buscarPorUuid("u-7") } returns null

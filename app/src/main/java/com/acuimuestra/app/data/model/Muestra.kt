@@ -41,5 +41,6 @@ data class Muestra(
     val sincronizada: Boolean = false,
     val usuarioCambio: String? = null,
     val conteoMarcado: Int? = null,
-    val revisadoPor: String? = null
+    val revisadoPor: String? = null,
+    val analisisIa: String? = null
 )
