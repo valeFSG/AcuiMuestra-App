@@ -1,5 +1,6 @@
 package com.acuimuestra.app.navigation
 
+import com.acuimuestra.app.data.model.EstadoRevision
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,6 +30,7 @@ fun AppNavGraph() {
             InicioScreen(
                 onNuevaMuestra = { nav.navigate(Ruta.Registro.ruta) },
                 onHistorial = { nav.navigate(Ruta.Historial.ruta) },
+                onAviso = { estado -> nav.navigate(Ruta.Historial.conEstado(estado)) },
                 onCerrarSesion = {
                     nav.navigate(Ruta.Login.ruta) { popUpTo(nav.graph.id) { inclusive = true } }
                 }
@@ -65,8 +67,13 @@ fun AppNavGraph() {
                 )
             }
         }
-        composable(Ruta.Historial.ruta) {
+        composable(
+            Ruta.Historial.CON_ESTADO,
+            arguments = listOf(navArgument("estado") { type = NavType.StringType; nullable = true; defaultValue = null })
+        ) { entry ->
             HistorialScreen(
+                estadoInicial = entry.arguments?.getString("estado")
+                    ?.let { nombre -> EstadoRevision.entries.firstOrNull { it.name == nombre } },
                 onVerDetalle = { id -> nav.navigate(Ruta.Detalle.crear(id)) },
                 onVolver = { nav.popBackStack() },
                 onExportar = { nav.navigate(Ruta.Exportar.ruta) },

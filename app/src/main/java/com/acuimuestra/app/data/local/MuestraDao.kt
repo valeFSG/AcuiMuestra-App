@@ -138,6 +138,9 @@ interface MuestraDao {
     @Query("UPDATE muestras SET analisisIa = :analisis WHERE id = :id")
     suspend fun guardarAnalisisIa(id: Long, analisis: String)
 
+    @Query("SELECT COUNT(*) FROM muestras WHERE estado = :estado AND (:operadorId IS NULL OR operadorId = :operadorId)")
+    fun contarPorEstado(estado: EstadoRevision, operadorId: Long? = null): Flow<Int>
+
     @Query("SELECT COUNT(*) FROM muestras WHERE sincronizada = 0")
     fun contarPendientes(): Flow<Int>
 
