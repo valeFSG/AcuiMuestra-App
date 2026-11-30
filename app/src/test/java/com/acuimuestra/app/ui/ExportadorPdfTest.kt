@@ -9,7 +9,7 @@ import org.junit.Test
 class ExportadorPdfTest {
 
     @Test
-    fun resumen_incluyeSoloValidadasOrdenadasPorFecha() {
+    fun resumen_incluyeTodasOrdenadasPorFecha() {
         val muestras = listOf(
             Datos.resumen(3, EstadoRevision.VALIDADO),
             Datos.resumen(2, EstadoRevision.PENDIENTE),
@@ -19,14 +19,17 @@ class ExportadorPdfTest {
 
         val resumen = ExportadorPdf.resumen(muestras)
 
-        assertEquals(listOf(1L, 3L), resumen.muestras.map { it.id })
-        assertEquals(204, resumen.totalIndividuos)
+        assertEquals(listOf(1L, 2L, 3L, 4L), resumen.muestras.map { it.id })
+        assertEquals(410, resumen.totalIndividuos)
         assertEquals(102, resumen.promedioConteo)
+        assertEquals(2, resumen.porEstado[EstadoRevision.VALIDADO])
+        assertEquals(1, resumen.porEstado[EstadoRevision.PENDIENTE])
+        assertEquals(1, resumen.porEstado[EstadoRevision.CORREGIDO])
     }
 
     @Test
-    fun resumen_sinValidadas_quedaEnCero() {
-        val resumen = ExportadorPdf.resumen(listOf(Datos.resumen(1, EstadoRevision.PENDIENTE)))
+    fun resumen_sinMuestras_quedaEnCero() {
+        val resumen = ExportadorPdf.resumen(emptyList())
 
         assertTrue(resumen.muestras.isEmpty())
         assertEquals(0, resumen.totalIndividuos)

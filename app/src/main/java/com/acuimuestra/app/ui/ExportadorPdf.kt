@@ -17,7 +17,8 @@ import java.io.File
 data class ResumenPdf(
     val muestras: List<MuestraResumen>,
     val totalIndividuos: Int,
-    val promedioConteo: Int
+    val promedioConteo: Int,
+    val porEstado: Map<EstadoRevision, Int> = emptyMap()
 )
 
 object ExportadorPdf {
@@ -48,9 +49,14 @@ object ExportadorPdf {
     )
 
     fun resumen(muestras: List<MuestraResumen>): ResumenPdf {
-        val validadas = muestras.filter { it.estado == EstadoRevision.VALIDADO }.sortedBy { it.fechaHora }
-        val total = validadas.sumOf { it.conteo }
-        return ResumenPdf(validadas, total, if (validadas.isEmpty()) 0 else total / validadas.size)
+        val ordenadas = muestras.sortedBy { it.fechaHora }
+        val total = ordenadas.sumOf { it.conteo }
+        return ResumenPdf(
+            muestras = ordenadas,
+            totalIndividuos = total,
+            promedioConteo = if (ordenadas.isEmpty()) 0 else total / ordenadas.size,
+            porEstado = ordenadas.groupingBy { it.estado }.eachCount()
+        )
     }
 
     fun generar(context: Context, muestras: List<MuestraResumen>): File {
@@ -70,11 +76,16 @@ object ExportadorPdf {
         paginas.forEachIndexed { indice, filas ->
             val pagina = documento.startPage(PdfDocument.PageInfo.Builder(ANCHO, ALTO, indice + 1).create())
             val lienzo = pagina.canvas
-            lienzo.drawText("AcuiMuestra · Reporte de muestras validadas", MARGEN, MARGEN + 20f, titulo)
+            lienzo.drawText("AcuiMuestra · Reporte de muestras", MARGEN, MARGEN + 20f, titulo)
             lienzo.drawText(
                 "Generado: ${System.currentTimeMillis().comoFechaHora()}  ·  ${datos.muestras.size} muestra(s)  ·  " +
                         "${datos.totalIndividuos} individuos  ·  promedio ${datos.promedioConteo} ind/muestra",
                 MARGEN, MARGEN + 38f, subtitulo
+            )
+            lienzo.drawText(
+                EstadoRevision.entries.filter { (datos.porEstado[it] ?: 0) > 0 }
+                    .joinToString("  ·  ") { "${it.etiqueta()}: ${datos.porEstado[it]}" },
+                MARGEN, MARGEN + 54f, subtitulo
             )
 
             var y = INICIO_TABLA
@@ -97,7 +108,7 @@ object ExportadorPdf {
                 lienzo.drawText(corta.toString(), MARGEN + 6f, y + 29f, nota)
                 y += ALTO_FILA
             }
-            if (filas.isEmpty()) lienzo.drawText("No hay muestras validadas en la selección.", MARGEN, y + 16f, subtitulo)
+            if (filas.isEmpty()) lienzo.drawText("No hay muestras en la selección.", MARGEN, y + 16f, subtitulo)
 
             val numero = "Página ${indice + 1} de ${paginas.size}"
             lienzo.drawText(numero, ANCHO - MARGEN - subtitulo.measureText(numero), ALTO - 20f, subtitulo)
@@ -105,7 +116,7 @@ object ExportadorPdf {
         }
 
         val carpeta = File(context.cacheDir, "exportes").apply { mkdirs() }
-        val archivo = File(carpeta, "muestras_validadas_${System.currentTimeMillis()}.pdf")
+        val archivo = File(carpeta, "muestras_${System.currentTimeMillis()}.pdf")
         try {
             archivo.outputStream().use { documento.writeTo(it) }
         } finally {

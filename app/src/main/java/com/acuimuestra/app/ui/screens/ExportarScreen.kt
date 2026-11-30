@@ -44,7 +44,6 @@ fun ExportarScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val seleccionadas = estado.seleccionadas
-    val validadas = seleccionadas.count { it.estado == EstadoRevision.VALIDADO }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
@@ -148,13 +147,13 @@ fun ExportarScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = { compartirPdf(context, ExportadorPdf.generar(context, seleccionadas)) },
-                    enabled = validadas > 0,
+                    enabled = seleccionadas.isNotEmpty(),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
                     Text(
-                        if (validadas == 0) "PDF: no hay muestras validadas"
-                        else "Exportar $validadas validada(s) en PDF",
+                        if (seleccionadas.isEmpty()) "Selecciona al menos una muestra"
+                        else "Exportar ${seleccionadas.size} muestra(s) en PDF",
                         fontWeight = FontWeight.SemiBold
                     )
                 }
