@@ -2,6 +2,7 @@ package com.acuimuestra.app.data.repository
 
 import com.acuimuestra.app.Datos
 import com.acuimuestra.app.data.local.AlmacenFotos
+import com.acuimuestra.app.data.local.CatalogoDao
 import com.acuimuestra.app.data.local.MuestraDao
 import com.acuimuestra.app.data.local.UsuarioDao
 import com.acuimuestra.app.data.model.EstadoRevision
@@ -198,6 +199,45 @@ class SincronizacionRepositoryTest {
         coEvery { usuarioDao.buscarPorUsuario("otro") } returns null
 
         assertEquals(0, repositorio.recibir())
+    }
+
+    @Test
+    fun recibir_ubicacionNueva_creaCentroTrenYLinea() = runTest {
+        val catalogo = mockk<CatalogoDao>()
+        val conCatalogo = SincronizacionRepository(muestraDao, usuarioDao, api, fotos, catalogo) { "operador" }
+        coEvery { muestraDao.buscarPorUuid(any()) } returns null
+        coEvery { muestraDao.buscarUbicacion(any(), any(), any()) } returns null
+        coEvery { api.listar(any()) } returns listOf(remota().copy(tren = "Tren 9", linea = "Línea 30"))
+        coEvery { catalogo.idCentro("Centro Ficticio Norte") } returns 1L
+        coEvery { catalogo.idTren(1L, "Tren 9") } returns null
+        coEvery { catalogo.insertarTren(any()) } returns 40L
+        coEvery { catalogo.idLinea(40L, "Línea 30") } returns null
+        coEvery { catalogo.insertarLinea(any()) } returns 500L
+        val guardada = slot<Muestra>()
+        coEvery { muestraDao.insertar(capture(guardada)) } returns 20L
+
+        assertEquals(1, conCatalogo.recibir())
+        assertEquals(Ubicacion(1, 40, 500), Ubicacion(guardada.captured.centroId, guardada.captured.trenId, guardada.captured.lineaId))
+    }
+
+    @Test
+    fun recibir_centroNuevo_loCreaYNoAceptaNombresVacios() = runTest {
+        val catalogo = mockk<CatalogoDao>()
+        val conCatalogo = SincronizacionRepository(muestraDao, usuarioDao, api, fotos, catalogo) { "operador" }
+        coEvery { muestraDao.buscarPorUuid(any()) } returns null
+        coEvery { muestraDao.buscarUbicacion(any(), any(), any()) } returns null
+        coEvery { api.listar(any()) } returns listOf(
+            remota().copy(centro = "Centro Nuevo"),
+            remota().copy(id = "u-a", centro = " "),
+            remota().copy(id = "u-b", tren = ""),
+            remota().copy(id = "u-c", linea = "")
+        )
+        coEvery { catalogo.idCentro("Centro Nuevo") } returns null
+        coEvery { catalogo.insertarCentro(any()) } returns 7L
+        coEvery { catalogo.idTren(7L, "Tren 1") } returns 8L
+        coEvery { catalogo.idLinea(8L, "Línea 1") } returns 9L
+
+        assertEquals(1, conCatalogo.recibir())
     }
 
     @Test

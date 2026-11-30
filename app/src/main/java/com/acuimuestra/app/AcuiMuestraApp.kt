@@ -43,6 +43,7 @@ class AppContainer(app: Application, db: AcuiMuestraDatabase) {
         usuarioDao = db.usuarioDao(),
         api = api,
         fotos = AlmacenFotosAndroid(app),
+        catalogo = db.catalogoDao(),
         usuarioConsulta = { usuarioRepository.usuarioActual.value?.usuario ?: "operador" }
     )
     val analisisIaRepository = AnalisisIaRepository(api) { usuarioRepository.usuarioActual.value?.usuario }
