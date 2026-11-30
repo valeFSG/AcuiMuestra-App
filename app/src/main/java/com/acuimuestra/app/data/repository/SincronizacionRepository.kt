@@ -1,11 +1,16 @@
 package com.acuimuestra.app.data.repository
 
 import com.acuimuestra.app.data.local.AlmacenFotos
+import com.acuimuestra.app.data.local.CatalogoDao
 import com.acuimuestra.app.data.local.MuestraDao
 import com.acuimuestra.app.data.local.UsuarioDao
+import com.acuimuestra.app.data.model.Centro
 import com.acuimuestra.app.data.model.EstadoRevision
+import com.acuimuestra.app.data.model.Linea
 import com.acuimuestra.app.data.model.Muestra
 import com.acuimuestra.app.data.model.MuestraPendiente
+import com.acuimuestra.app.data.model.Tren
+import com.acuimuestra.app.data.model.Ubicacion
 import com.acuimuestra.app.data.remote.AcuiMuestraApi
 import com.acuimuestra.app.data.remote.CambioEstadoEnvio
 import com.acuimuestra.app.data.remote.MuestraEnvio
@@ -22,6 +27,7 @@ class SincronizacionRepository(
     private val usuarioDao: UsuarioDao,
     private val api: AcuiMuestraApi,
     private val fotos: AlmacenFotos,
+    private val catalogo: CatalogoDao? = null,
     private val usuarioConsulta: () -> String
 ) {
 
@@ -69,7 +75,7 @@ class SincronizacionRepository(
     }
 
     private suspend fun aLocal(remota: MuestraRemota, local: Muestra?): Muestra? {
-        val ubicacion = muestraDao.buscarUbicacion(remota.centro, remota.tren, remota.linea) ?: return null
+        val ubicacion = ubicacionDe(remota) ?: return null
         val operador = usuarioDao.buscarPorUsuario(remota.operador) ?: return null
         return Muestra(
             id = local?.id ?: 0,
@@ -95,6 +101,16 @@ class SincronizacionRepository(
             revisadoPor = remota.revisadoPor ?: local?.revisadoPor,
             conteoMarcado = remota.conteoMarcado
         )
+    }
+
+    private suspend fun ubicacionDe(remota: MuestraRemota): Ubicacion? {
+        muestraDao.buscarUbicacion(remota.centro, remota.tren, remota.linea)?.let { return it }
+        val cat = catalogo ?: return null
+        if (remota.centro.isBlank() || remota.tren.isBlank() || remota.linea.isBlank()) return null
+        val centroId = cat.idCentro(remota.centro) ?: cat.insertarCentro(Centro(nombre = remota.centro))
+        val trenId = cat.idTren(centroId, remota.tren) ?: cat.insertarTren(Tren(centroId = centroId, nombre = remota.tren))
+        val lineaId = cat.idLinea(trenId, remota.linea) ?: cat.insertarLinea(Linea(trenId = trenId, nombre = remota.linea))
+        return Ubicacion(centroId, trenId, lineaId)
     }
 
     private suspend fun subirFoto(usuario: String, uuid: String, uri: String) {
