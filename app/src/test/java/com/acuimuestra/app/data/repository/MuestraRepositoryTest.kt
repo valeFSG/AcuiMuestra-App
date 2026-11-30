@@ -97,4 +97,14 @@ class MuestraRepositoryTest {
         simple.revisar(7, EstadoRevision.VALIDADO, null)
         coVerify { dao.actualizarEstado(7, EstadoRevision.VALIDADO, null, null) }
     }
+
+    @Test
+    fun guardarAnalisisIa_loGuardaComoJsonSinMarcarCambios() = runTest {
+        coEvery { dao.guardarAnalisisIa(any(), any()) } just runs
+
+        repositorio.guardarAnalisisIa(7, com.acuimuestra.app.data.model.AnalisisGuardado(choritos = 120, cholgas = 6))
+
+        coVerify { dao.guardarAnalisisIa(7, match { it.contains("\"choritos\":120") }) }
+        assertEquals(0, cambios)
+    }
 }

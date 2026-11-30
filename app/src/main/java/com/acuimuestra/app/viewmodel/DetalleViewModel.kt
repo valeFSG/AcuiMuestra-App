@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.acuimuestra.app.data.model.AnalisisGuardado
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.MuestraDetalle
 import com.acuimuestra.app.data.model.Rol
+import com.acuimuestra.app.data.model.analisis
 import com.acuimuestra.app.data.remote.AnalisisIa
 import com.acuimuestra.app.data.repository.AnalisisIaRepository
 import com.acuimuestra.app.data.repository.MuestraRepository
@@ -56,6 +58,9 @@ data class DetalleUiState(
     val puedeRevisar: Boolean get() = rol == Rol.SUPERVISOR && enRevision
     val puedeCorregir: Boolean get() = rol == Rol.OPERADOR && muestra?.estado == EstadoRevision.OBSERVADO
     val puedeAnalizar: Boolean get() = (rol == Rol.SUPERVISOR || rol == Rol.ANALISTA) && muestra?.fotoUri != null
+
+    val analisisVigente: AnalisisGuardado?
+        get() = muestra?.analisis ?: (analisis as? EstadoAnalisisIa.Listo)?.resultado?.aGuardado(null)
 }
 
 private data class FormularioRevision(
@@ -67,7 +72,7 @@ private data class FormularioRevision(
 class DetalleViewModel(
     private val muestraId: Long,
     private val muestraRepository: MuestraRepository,
-    usuarioRepository: UsuarioRepository,
+    private val usuarioRepository: UsuarioRepository,
     private val analisisIaRepository: AnalisisIaRepository? = null
 ) : ViewModel() {
 
@@ -134,10 +139,27 @@ class DetalleViewModel(
         if (analisis.value == EstadoAnalisisIa.Cargando) return
         analisis.value = EstadoAnalisisIa.Cargando
         viewModelScope.launch {
-            analisis.value = repositorio.analizar(uuid).fold(
+            val resultado = repositorio.analizar(uuid)
+            resultado.onSuccess { ia ->
+                val usuario = usuarioRepository.usuarioActual.value?.usuario
+                runCatching { muestraRepository.guardarAnalisisIa(muestraId, ia.aGuardado(usuario)) }
+            }
+            analisis.value = resultado.fold(
                 onSuccess = { EstadoAnalisisIa.Listo(it) },
                 onFailure = { EstadoAnalisisIa.Error(it.message ?: "No se pudo analizar la foto.") }
             )
+        }
+    }
+
+    fun agregarAnalisisAlComentario() {
+        val texto = estado.value.analisisVigente?.textoComentario() ?: return
+        formulario.update {
+            val actual = it.comentario.trim()
+            if (actual.contains(texto)) it
+            else {
+                val nuevo = if (actual.isEmpty()) texto else "$actual\n$texto"
+                it.copy(comentario = nuevo, errorComentario = null, mensaje = null)
+            }
         }
     }
 
