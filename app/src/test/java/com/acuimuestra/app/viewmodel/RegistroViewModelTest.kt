@@ -1,6 +1,8 @@
 package com.acuimuestra.app.viewmodel
 
 import com.acuimuestra.app.Datos
+import com.acuimuestra.app.data.local.PosicionGps
+import com.acuimuestra.app.data.local.ProveedorGps
 import com.acuimuestra.app.MainDispatcherRule
 import com.acuimuestra.app.data.model.Centro
 import com.acuimuestra.app.data.model.Linea
@@ -374,5 +376,72 @@ class RegistroViewModelTest {
         assertEquals(1L, formulario.lineaId)
         assertTrue(formulario.ubicacionRecordada)
         assertNull(formulario.muestraGuardadaId)
+    }
+
+    private fun conGps(bloque: suspend () -> PosicionGps?) = RegistroViewModel(
+        muestraRepository, catalogo, usuarios, reloj, null,
+        object : ProveedorGps {
+            override suspend fun posicionActual(): PosicionGps? = bloque()
+        }
+    )
+
+    @Test
+    fun capturarGps_guardaLaPosicionEnLaMuestra() = runTest {
+        viewModel = conGps { PosicionGps(-41.4693, -72.9424, 12.0) }
+        observar()
+
+        viewModel.capturarGps()
+        assertEquals(EstadoGps.LISTO, formulario.estadoGps)
+        assertEquals(-41.4693, formulario.posicion!!.latitud, 0.0)
+
+        completarUbicacion()
+        viewModel.onConteoChange("120")
+        val guardada = slot<Muestra>()
+        coEvery { muestraRepository.guardar(capture(guardada)) } returns 9L
+        viewModel.guardar()
+
+        assertEquals(-41.4693, guardada.captured.latitud!!, 0.0)
+        assertEquals(-72.9424, guardada.captured.longitud!!, 0.0)
+        assertEquals(12.0, guardada.captured.precisionGpsM!!, 0.0)
+    }
+
+    @Test
+    fun capturarGps_sinSenalOConError_permiteGuardarSinCoordenadas() = runTest {
+        viewModel = conGps { null }
+        observar()
+        viewModel.capturarGps()
+        assertEquals(EstadoGps.SIN_SENAL, formulario.estadoGps)
+        assertNull(formulario.posicion)
+
+        viewModel = conGps { error("GPS apagado") }
+        observar()
+        viewModel.capturarGps()
+        assertEquals(EstadoGps.SIN_SENAL, formulario.estadoGps)
+    }
+
+    @Test
+    fun capturarGps_sinProveedor_noHaceNadaYSinPermisoSeInforma() = runTest {
+        observar()
+        viewModel.capturarGps()
+        assertEquals(EstadoGps.INACTIVO, formulario.estadoGps)
+
+        viewModel.gpsSinPermiso()
+        assertEquals(EstadoGps.SIN_PERMISO, formulario.estadoGps)
+    }
+
+    @Test
+    fun capturarGps_mientrasBusca_noRepiteLaConsulta() = runTest {
+        var llamadas = 0
+        val espera = kotlinx.coroutines.CompletableDeferred<PosicionGps?>()
+        viewModel = conGps { llamadas++; espera.await() }
+        observar()
+
+        viewModel.capturarGps()
+        viewModel.capturarGps()
+        assertEquals(EstadoGps.BUSCANDO, formulario.estadoGps)
+        espera.complete(null)
+
+        assertEquals(1, llamadas)
+        assertEquals(EstadoGps.SIN_SENAL, formulario.estadoGps)
     }
 }
