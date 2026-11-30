@@ -1,6 +1,9 @@
 package com.acuimuestra.app.ui.screens
 
 import com.acuimuestra.app.ui.components.EtiquetaVolver
+import com.acuimuestra.app.ui.components.VisorFoto
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -139,6 +142,7 @@ fun DetalleScreen(
 @Composable
 private fun Encabezado(muestra: MuestraDetalle, onVolver: () -> Unit) {
     val conFoto = muestra.fotoUri != null
+    var verFoto by rememberSaveable { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxWidth()
@@ -157,7 +161,23 @@ private fun Encabezado(muestra: MuestraDetalle, onVolver: () -> Unit) {
                         listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent, Color.Black.copy(alpha = 0.7f))
                     )
                 )
+                .then(if (conFoto) Modifier.clickable { verFoto = true } else Modifier)
         )
+        if (conFoto) {
+            Surface(
+                onClick = { verFoto = true },
+                shape = RoundedCornerShape(50),
+                color = Color.Black.copy(alpha = 0.45f),
+                contentColor = Color.White,
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp)
+            ) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.ZoomIn, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Ver foto", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
         TextButton(
             onClick = onVolver,
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp)
@@ -179,6 +199,9 @@ private fun Encabezado(muestra: MuestraDetalle, onVolver: () -> Unit) {
                 color = Color.White.copy(alpha = 0.85f)
             )
         }
+    }
+    if (verFoto) {
+        muestra.fotoUri?.let { uri -> VisorFoto(fotoUri = uri, onCerrar = { verFoto = false }) }
     }
 }
 
