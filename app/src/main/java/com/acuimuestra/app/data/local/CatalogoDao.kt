@@ -13,14 +13,26 @@ interface CatalogoDao {
     @Query("SELECT * FROM centros ORDER BY nombre")
     fun centros(): Flow<List<Centro>>
 
-    @Query("SELECT * FROM trenes WHERE centroId = :centroId ORDER BY nombre")
+    @Query("SELECT * FROM trenes WHERE centroId = :centroId ORDER BY LENGTH(nombre), nombre")
     fun trenesDeCentro(centroId: Long): Flow<List<Tren>>
 
-    @Query("SELECT * FROM lineas WHERE trenId = :trenId ORDER BY nombre")
+    @Query("SELECT * FROM lineas WHERE trenId = :trenId ORDER BY LENGTH(nombre), nombre")
     fun lineasDeTren(trenId: Long): Flow<List<Linea>>
 
     @Query("SELECT COUNT(*) FROM centros")
     suspend fun contarCentros(): Int
+
+    @Query("SELECT COUNT(*) FROM lineas")
+    suspend fun contarLineas(): Int
+
+    @Query("SELECT id FROM centros WHERE nombre = :nombre LIMIT 1")
+    suspend fun idCentro(nombre: String): Long?
+
+    @Query("SELECT id FROM trenes WHERE centroId = :centroId AND nombre = :nombre LIMIT 1")
+    suspend fun idTren(centroId: Long, nombre: String): Long?
+
+    @Query("SELECT id FROM lineas WHERE trenId = :trenId AND nombre = :nombre LIMIT 1")
+    suspend fun idLinea(trenId: Long, nombre: String): Long?
 
     @Insert suspend fun insertarCentro(centro: Centro): Long
     @Insert suspend fun insertarTren(tren: Tren): Long
