@@ -43,48 +43,14 @@ object DatosPrueba {
             )
 
             val catalogo = db.catalogoDao()
-            val ubicaciones = mutableListOf<Triple<Long, Long, Long>>()
             listOf("Centro Ficticio Norte", "Centro Ficticio Sur").forEach { nombreCentro ->
                 val centroId = catalogo.insertarCentro(Centro(nombre = nombreCentro))
                 (1..2).forEach { t ->
                     val trenId = catalogo.insertarTren(Tren(centroId = centroId, nombre = "Tren $t"))
                     (1..3).forEach { l ->
-                        val lineaId = catalogo.insertarLinea(Linea(trenId = trenId, nombre = "Línea $l"))
-                        ubicaciones += Triple(centroId, trenId, lineaId)
+                        catalogo.insertarLinea(Linea(trenId = trenId, nombre = "Línea $l"))
                     }
                 }
-            }
-
-            val ahora = System.currentTimeMillis()
-            val unDia = 86_400_000L
-            listOf(
-                EstadoRevision.PENDIENTE,
-                EstadoRevision.OBSERVADO,
-                EstadoRevision.VALIDADO,
-                EstadoRevision.DESCARTADO
-            ).forEachIndexed { i, estado ->
-                val (centroId, trenId, lineaId) = ubicaciones[i * 3]
-                db.muestraDao().insertar(
-                    Muestra(
-                        uuid = "semilla-${i + 1}",
-                        centroId = centroId,
-                        trenId = trenId,
-                        lineaId = lineaId,
-                        operadorId = 1,
-                        fechaHora = ahora - i * unDia,
-                        tramoCm = 20,
-                        conteo = 150 + i * 12,
-                        observaciones = "Muestra de prueba ${i + 1}",
-                        estado = estado,
-                        comentarioSupervisor = when (estado) {
-                            EstadoRevision.OBSERVADO -> "Conteo dudoso, repetir el tramo"
-                            EstadoRevision.DESCARTADO -> "Muestra duplicada por error de registro"
-                            else -> null
-                        },
-                        revisadoPor = if (estado == EstadoRevision.PENDIENTE) null else "supervisor"
-
-                    )
-                )
             }
         }
     }
