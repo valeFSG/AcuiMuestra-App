@@ -19,13 +19,15 @@ public class AnalisisIaService {
     private final FotoMuestraRepository fotos;
     private final AccesoService acceso;
     private final AnalizadorIa analizador;
+    private final DetectorChoritos detectorChoritos;
 
     public AnalisisIaService(MuestraRepository muestras, FotoMuestraRepository fotos,
-                             AccesoService acceso, AnalizadorIa analizador) {
+                             AccesoService acceso, AnalizadorIa analizador, DetectorChoritos detectorChoritos) {
         this.muestras = muestras;
         this.fotos = fotos;
         this.acceso = acceso;
         this.analizador = analizador;
+        this.detectorChoritos = detectorChoritos;
     }
 
     public AnalisisIaResponse analizar(String usuario, String id) {
@@ -38,21 +40,23 @@ public class AnalisisIaService {
         if (!analizador.configurado()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "El análisis con IA no está configurado en el servidor (GEMINI_API_KEY)");
         }
+        Integer detector = detectorChoritos.contar(foto);
         ResultadoIa resultado = analizador.analizar(foto);
         String modelo = resultado.modelo() != null ? resultado.modelo() : analizador.modelo();
         long ahora = System.currentTimeMillis();
         muestra.registrarAnalisisIa(resultado.conteoChoritos(), resultado.conteoCholgas(), resultado.porcentajeCholga(),
                 resultado.confianza(), resultado.calidadFoto(), recortar(resultado.motivoCalidad()),
-                recortar(resultado.recomendacion()), modelo, usuario, ahora);
+                recortar(resultado.recomendacion()), modelo, usuario, ahora, detector);
         muestras.save(muestra);
-        return armar(resultado, muestra.getConteo(), modelo, usuario, ahora);
+        return armar(resultado, muestra.getConteo(), modelo, usuario, ahora, detector);
     }
 
     private static String recortar(String texto) {
         return texto == null || texto.length() <= 300 ? texto : texto.substring(0, 297) + "...";
     }
 
-    static AnalisisIaResponse armar(ResultadoIa ia, int conteoOperador, String modelo, String usuario, long fecha) {
+    static AnalisisIaResponse armar(ResultadoIa ia, int conteoOperador, String modelo, String usuario, long fecha,
+                                    Integer detector) {
         Double diferencia = conteoOperador > 0
                 ? Math.round(Math.abs(ia.conteoEstimado() - conteoOperador) * 1000.0 / conteoOperador) / 10.0
                 : null;
@@ -63,6 +67,6 @@ public class AnalisisIaService {
         return new AnalisisIaResponse(ia.conteoEstimado(), ia.hayCholgas(), ia.calidadFoto(), ia.comentario(),
                 conteoOperador, diferencia, revisar, modelo,
                 ia.conteoChoritos(), ia.conteoCholgas(), ia.porcentajeCholga(), ia.confianza(),
-                ia.motivoCalidad(), ia.recomendacion(), usuario, fecha);
+                ia.motivoCalidad(), ia.recomendacion(), usuario, fecha, detector);
     }
 }

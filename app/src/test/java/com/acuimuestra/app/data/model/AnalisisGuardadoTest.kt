@@ -93,4 +93,26 @@ class AnalisisGuardadoTest {
         assertNull(remota.copy(iaChoritos = 5).analisis())
         assertEquals(0, remota.copy(iaChoritos = 5, iaFecha = 3).analisis()?.cholgas)
     }
+
+    @Test
+    fun conDetector_laDiferenciaUsaElConteoAutomatico() {
+        val conDetector = base.copy(cholgas = 0, porcentajeCholga = 0.0, detector = 49)
+        assertEquals(2.0, conDetector.diferenciaPorcentaje(50)!!, 0.0)
+        assertEquals(49, conDetector.conteoReferencia)
+        assertTrue(conDetector.textoComentario().contains("Detector YOLO (modelo Aldemar): 49 choritos."))
+        assertEquals(180, base.conteoReferencia)
+    }
+
+    @Test
+    fun detectorViajaDesdeLaRespuestaYElServidor() {
+        val ia = AnalisisIa(40, false, "buena", "", 50, 20.0, false, "g", conteoDetector = 48)
+        assertEquals(48, ia.aGuardado(null, 1).detector)
+        val remota = MuestraRemota(
+            id = "u", centro = "C", tren = "T", linea = "L", operador = "operador", fechaHora = 1,
+            horaVerificada = true, tramoCm = 20, conteo = 10, observaciones = null, calibrePromedioMm = null,
+            pesoGramos = null, estado = EstadoRevision.PENDIENTE, comentarioSupervisor = null,
+            iaChoritos = 40, iaFecha = 3, iaConteoDetector = 47
+        )
+        assertEquals(47, remota.analisis()?.detector)
+    }
 }
