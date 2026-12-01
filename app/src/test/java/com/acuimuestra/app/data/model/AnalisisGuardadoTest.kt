@@ -99,7 +99,7 @@ class AnalisisGuardadoTest {
         val conDetector = base.copy(cholgas = 0, porcentajeCholga = 0.0, detector = 49)
         assertEquals(2.0, conDetector.diferenciaPorcentaje(50)!!, 0.0)
         assertEquals(49, conDetector.conteoReferencia)
-        assertTrue(conDetector.textoComentario().contains("Detector YOLO (modelo Aldemar): 49 choritos."))
+        assertTrue(conDetector.textoComentario().startsWith("Detector YOLO: 49 choritos. Análisis IA: 180 choritos"))
         assertEquals(180, base.conteoReferencia)
     }
 

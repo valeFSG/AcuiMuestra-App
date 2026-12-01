@@ -35,11 +35,11 @@ data class AnalisisGuardado(
     fun porcentajeTexto(): String = String.format(Locale.forLanguageTag("es-CL"), "%.1f %%", porcentajeCholga)
 
     fun textoComentario(): String = buildString {
+        detector?.let { append("Detector YOLO: $it choritos. ") }
         append("Análisis IA: $choritos choritos y $cholgas cholgas (${porcentajeTexto()} cholga)")
         confianza?.let { append(", confianza $it") }
         calidadFoto?.let { append(", foto $it") }
         append(".")
-        detector?.let { append(" Detector YOLO (modelo Aldemar): $it choritos.") }
         recomendacion?.takeIf { it.isNotBlank() }?.let { append(" ").append(it.trim().removeSuffix(".")).append(".") }
     }
 
