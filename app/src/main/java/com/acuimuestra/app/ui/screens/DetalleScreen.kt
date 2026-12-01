@@ -359,12 +359,13 @@ private fun TarjetaAnalisisIa(
 private fun ResultadoIa(r: AnalisisGuardado, conteoOperador: Int) {
     val local = Locale.forLanguageTag("es-CL")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        CifraIa("Choritos", r.choritos.toString(), Modifier.weight(1f))
+        CifraIa(if (r.detector != null) "Choritos · YOLO" else "Choritos", r.conteoReferencia.toString(), Modifier.weight(1f))
         CifraIa("Cholgas", r.cholgas.toString(), Modifier.weight(1f))
         CifraIa("% cholga", String.format(local, "%.1f", r.porcentajeCholga), Modifier.weight(1f))
     }
-    r.detector?.let {
-        Dato("Detector YOLO (modelo Aldemar)", "$it choritos detectados · modelo entrenado con fotos de Aldemar")
+    if (r.detector != null) {
+        Dato("Conteo principal", "Detector YOLO")
+        Dato("Estimación de la IA generativa", "${r.choritos} choritos · se usa para cholgas, calidad y recomendación")
     }
     Dato(
         "Conteo registrado por el operador",
