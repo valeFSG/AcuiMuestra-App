@@ -340,7 +340,7 @@ private fun TarjetaGps(estado: EstadoGps, posicion: PosicionGps?, onReintentar: 
                     when (estado) {
                         EstadoGps.INACTIVO, EstadoGps.BUSCANDO -> "Buscando señal…"
                         EstadoGps.LISTO -> posicion?.let { textoPosicion(it) } ?: "Sin datos"
-                        EstadoGps.SIN_SENAL -> "Sin señal. La muestra se guarda igual, sin coordenadas."
+                        EstadoGps.SIN_SENAL -> "Sin señal o con la ubicación del teléfono apagada. La muestra se guarda igual."
                         EstadoGps.SIN_PERMISO -> "Sin permiso de ubicación. La muestra se guarda igual."
                     },
                     style = MaterialTheme.typography.bodyMedium,
