@@ -18,7 +18,7 @@ public class AnalisisIaController {
     }
 
     @PostMapping("/{id}/analisis-ia")
-    @Operation(summary = "Analiza la foto con IA (supervisor o analista): choritos, cholgas, % de cholga, confianza, calidad y recomendación. El resultado queda guardado en la muestra.")
+    @Operation(summary = "Analiza la foto con IA (supervisor o analista): choritos, cholgas, % de cholga, confianza, calidad y recomendación. También entrega el conteo del detector YOLO entrenado con fotos de Aldemar (modelo piloto V5.3). El resultado queda guardado en la muestra.")
     public AnalisisIaResponse analizar(@RequestHeader("X-Usuario") String usuario, @PathVariable String id) {
         return servicio.analizar(usuario, id);
     }

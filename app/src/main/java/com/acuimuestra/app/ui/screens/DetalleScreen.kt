@@ -363,10 +363,14 @@ private fun ResultadoIa(r: AnalisisGuardado, conteoOperador: Int) {
         CifraIa("Cholgas", r.cholgas.toString(), Modifier.weight(1f))
         CifraIa("% cholga", String.format(local, "%.1f", r.porcentajeCholga), Modifier.weight(1f))
     }
+    r.detector?.let {
+        Dato("Detector YOLO (modelo Aldemar)", "$it choritos detectados · modelo entrenado con fotos de Aldemar")
+    }
     Dato(
         "Conteo registrado por el operador",
         conteoOperador.toString() + (r.diferenciaPorcentaje(conteoOperador)?.let {
-            " · diferencia " + String.format(local, "%.1f", it) + " % con la IA"
+            " · diferencia " + String.format(local, "%.1f", it) + " % con " +
+                if (r.detector != null) "el detector" else "la IA"
         } ?: "")
     )
     r.confianza?.let { Dato("Confianza de la IA", it.replaceFirstChar { c -> c.uppercase() }) }

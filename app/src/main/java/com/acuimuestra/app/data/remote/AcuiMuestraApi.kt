@@ -77,7 +77,8 @@ data class AnalisisIa(
     val motivoCalidad: String? = null,
     val recomendacion: String? = null,
     val analizadoPor: String? = null,
-    val fechaAnalisis: Long? = null
+    val fechaAnalisis: Long? = null,
+    val conteoDetector: Int? = null
 ) {
     fun aGuardado(usuario: String?, ahora: Long = System.currentTimeMillis()): AnalisisGuardado {
         val choritos = conteoChoritos ?: conteoEstimado
@@ -92,7 +93,8 @@ data class AnalisisIa(
             recomendacion = recomendacion ?: comentario.ifBlank { null },
             modelo = modelo,
             analizadoPor = analizadoPor ?: usuario,
-            fecha = fechaAnalisis ?: ahora
+            fecha = fechaAnalisis ?: ahora,
+            detector = conteoDetector
         )
     }
 }
@@ -144,6 +146,7 @@ data class MuestraRemota(
     val iaModelo: String? = null,
     val iaAnalizadoPor: String? = null,
     val iaFecha: Long? = null,
+    val iaConteoDetector: Int? = null,
     val latitud: Double? = null,
     val longitud: Double? = null,
     val precisionGpsM: Double? = null
@@ -162,7 +165,8 @@ data class MuestraRemota(
             recomendacion = iaRecomendacion,
             modelo = iaModelo,
             analizadoPor = iaAnalizadoPor,
-            fecha = fecha
+            fecha = fecha,
+            detector = iaConteoDetector
         )
     }
 }
