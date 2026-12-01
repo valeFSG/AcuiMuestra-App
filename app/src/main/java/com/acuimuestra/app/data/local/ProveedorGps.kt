@@ -27,22 +27,29 @@ class ProveedorGpsAndroid(private val context: Context) : ProveedorGps {
 
     override suspend fun posicionActual(): PosicionGps? {
         if (!tienePermiso()) return null
-        val proveedor = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { runCatching { gestor.isProviderEnabled(it) }.getOrDefault(false) } ?: return null
+        val activos = proveedores().filter { runCatching { gestor.isProviderEnabled(it) }.getOrDefault(false) }
+        if (activos.isEmpty()) return null
         return try {
-            reciente(proveedor) ?: withTimeoutOrNull(TIEMPO_MAXIMO_MS) { pedirUna(proveedor) }
+            reciente(activos) ?: activos.firstNotNullOfOrNull { withTimeoutOrNull(TIEMPO_POR_PROVEEDOR_MS) { pedirUna(it) } }
         } catch (e: SecurityException) {
             null
         }
+    }
+
+    private fun proveedores(): List<String> = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+        add(LocationManager.GPS_PROVIDER)
     }
 
     private fun tienePermiso(): Boolean = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
     @Suppress("MissingPermission")
-    private fun reciente(proveedor: String): PosicionGps? =
-        gestor.getLastKnownLocation(proveedor)
-            ?.takeIf { System.currentTimeMillis() - it.time < VIGENCIA_MS }
+    private fun reciente(activos: List<String>): PosicionGps? =
+        activos.mapNotNull { runCatching { gestor.getLastKnownLocation(it) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time < VIGENCIA_MS }
+            .minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
             ?.aPosicion()
 
     @Suppress("MissingPermission", "DEPRECATION")
@@ -73,7 +80,7 @@ class ProveedorGpsAndroid(private val context: Context) : ProveedorGps {
         PosicionGps(latitude, longitude, if (hasAccuracy()) accuracy.toDouble() else null)
 
     companion object {
-        private const val TIEMPO_MAXIMO_MS = 15_000L
-        private const val VIGENCIA_MS = 120_000L
+        private const val TIEMPO_POR_PROVEEDOR_MS = 8_000L
+        private const val VIGENCIA_MS = 300_000L
     }
 }
