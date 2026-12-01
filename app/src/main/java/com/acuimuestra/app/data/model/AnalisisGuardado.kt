@@ -14,11 +14,14 @@ data class AnalisisGuardado(
     val recomendacion: String? = null,
     val modelo: String? = null,
     val analizadoPor: String? = null,
-    val fecha: Long = 0
+    val fecha: Long = 0,
+    val detector: Int? = null
 ) {
+    val conteoReferencia: Int get() = detector ?: choritos
+
     fun diferenciaPorcentaje(conteoOperador: Int): Double? =
         if (conteoOperador <= 0) null
-        else Math.round(abs(choritos - conteoOperador) * 1000.0 / conteoOperador) / 10.0
+        else Math.round(abs(conteoReferencia - conteoOperador) * 1000.0 / conteoOperador) / 10.0
 
     fun motivosRevision(conteoOperador: Int): List<String> = buildList {
         if ((diferenciaPorcentaje(conteoOperador) ?: 0.0) > UMBRAL_DIFERENCIA) add("el conteo difiere más de ${UMBRAL_DIFERENCIA.toInt()} %")
@@ -36,6 +39,7 @@ data class AnalisisGuardado(
         confianza?.let { append(", confianza $it") }
         calidadFoto?.let { append(", foto $it") }
         append(".")
+        detector?.let { append(" Detector YOLO (modelo Aldemar): $it choritos.") }
         recomendacion?.takeIf { it.isNotBlank() }?.let { append(" ").append(it.trim().removeSuffix(".")).append(".") }
     }
 
