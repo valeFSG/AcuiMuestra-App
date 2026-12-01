@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kover)
+    alias(libs.plugins.google.services)
 }
 
 val propiedadesLocales = Properties().apply {
@@ -98,6 +99,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.telephoto.coil)
     implementation(libs.androidx.datastore.preferences)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

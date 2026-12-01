@@ -54,7 +54,12 @@ interface AcuiMuestraApi {
 
     @POST("api/muestras/{id}/analisis-ia")
     suspend fun analizarConIa(@Header(USUARIO) usuario: String, @Path("id") id: String): AnalisisIa
+
+    @POST("api/usuarios/token")
+    suspend fun registrarToken(@Header(USUARIO) usuario: String, @Body token: TokenEnvio)
 }
+
+data class TokenEnvio(val token: String)
 
 data class AnalisisIa(
     val conteoEstimado: Int,
