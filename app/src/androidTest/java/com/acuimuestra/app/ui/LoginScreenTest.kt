@@ -41,7 +41,9 @@ class LoginScreenTest {
                 LoginScreen(
                     onLoginExitoso = onLoginExitoso,
                     viewModel = LoginViewModel(UsuarioRepository(daoFalso)),
-                    mostrarIntro = false
+                    mostrarIntro = false,
+                    pedirPermisoNotificaciones = false,
+                    alIngresar = {}
                 )
             }
         }

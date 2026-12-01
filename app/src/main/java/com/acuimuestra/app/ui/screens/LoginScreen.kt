@@ -1,5 +1,9 @@
 package com.acuimuestra.app.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -36,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -47,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.acuimuestra.app.R
+import com.acuimuestra.app.push.Notificaciones
+import com.acuimuestra.app.push.RegistroPush
 import com.acuimuestra.app.ui.components.EtiquetaVolver
 import com.acuimuestra.app.ui.theme.AmbarContenedor
 import com.acuimuestra.app.ui.theme.AmbarOscuro
@@ -85,7 +92,9 @@ private var introYaMostrada = false
 fun LoginScreen(
     onLoginExitoso: () -> Unit,
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
-    mostrarIntro: Boolean = true
+    mostrarIntro: Boolean = true,
+    pedirPermisoNotificaciones: Boolean = true,
+    alIngresar: (String) -> Unit = RegistroPush::registrar
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var enIntro by remember { mutableStateOf(mostrarIntro && !introYaMostrada) }
@@ -100,8 +109,20 @@ fun LoginScreen(
         }
     }
 
+    val context = LocalContext.current
+    val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    LaunchedEffect(enIntro) {
+        if (!enIntro && pedirPermisoNotificaciones && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !Notificaciones.tienePermiso(context)
+        ) {
+            pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     LaunchedEffect(estado.ingresoExitoso) {
         if (estado.ingresoExitoso) {
+            alIngresar(estado.usuario)
             viewModel.navegacionRealizada()
             onLoginExitoso()
         }
