@@ -386,7 +386,8 @@ private fun ResultadoIa(r: AnalisisGuardado, conteoOperador: Int) {
     ) {
         Text(
             if (revisar) "Conviene revisar: " + motivos.joinToString(", ") + "."
-            else "Coincide con el registro del operador",
+            else if ((r.diferenciaPorcentaje(conteoOperador) ?: 0.0) < 5.0) "Coincide con el registro del operador"
+            else "Dentro del margen aceptado: la diferencia con el operador es menor a ${AnalisisGuardado.UMBRAL_DIFERENCIA.toInt()} %",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(12.dp)

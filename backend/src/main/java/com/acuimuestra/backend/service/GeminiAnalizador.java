@@ -28,7 +28,7 @@ public class GeminiAnalizador implements AnalizadorIa {
     private static final int SERVICIO_OCUPADO = 503;
     private static final int LIMITE_ALCANZADO = 429;
     private static final int MODELO_NO_EXISTE = 404;
-    private static final long TIEMPO_MAXIMO_MS = 10_000;
+    private static final long TIEMPO_MAXIMO_MS = 20_000;
     private static final Logger log = LoggerFactory.getLogger(GeminiAnalizador.class);
 
     static final String INSTRUCCION = RespuestaIa.INSTRUCCION;
@@ -42,7 +42,7 @@ public class GeminiAnalizador implements AnalizadorIa {
                             @Value("${acuimuestra.gemini.modelo:gemini-flash-latest}") String modelo,
                             @Value("${acuimuestra.gemini.respaldo:gemini-flash-lite-latest}") String respaldo) {
         JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory();
-        fabrica.setReadTimeout(Duration.ofSeconds(10));
+        fabrica.setReadTimeout(Duration.ofSeconds(20));
         this.http = RestClient.builder().requestFactory(fabrica).build();
         this.clave = clave == null ? "" : clave.strip();
         List<String> lista = new ArrayList<>();
