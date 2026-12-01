@@ -17,3 +17,7 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+# Clave de cuenta de servicio de Firebase (nunca al repo)
+*firebase-adminsdk*.json
+firebase-credenciales*.json
+serviceAccount*.json

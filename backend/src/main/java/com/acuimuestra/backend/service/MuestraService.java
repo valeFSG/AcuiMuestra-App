@@ -35,11 +35,14 @@ public class MuestraService {
     private final MuestraRepository muestras;
     private final FotoMuestraRepository fotos;
     private final AccesoService acceso;
+    private final NotificacionService notificaciones;
 
-    public MuestraService(MuestraRepository muestras, FotoMuestraRepository fotos, AccesoService acceso) {
+    public MuestraService(MuestraRepository muestras, FotoMuestraRepository fotos, AccesoService acceso,
+                          NotificacionService notificaciones) {
         this.muestras = muestras;
         this.fotos = fotos;
         this.acceso = acceso;
+        this.notificaciones = notificaciones;
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +60,7 @@ public class MuestraService {
     @Transactional
     public Creacion crear(String usuario, MuestraRequest req) {
         Usuario operador = acceso.requerir(usuario, Rol.OPERADOR);
-        return muestras.findById(req.id())
+        Creacion creacion = muestras.findById(req.id())
                 .map(existente -> new Creacion(existente, false))
                 .orElseGet(() -> {
                     Muestra m = new Muestra(req.id());
@@ -70,6 +73,10 @@ public class MuestraService {
                     m.setOperador(operador.getNombreUsuario());
                     return new Creacion(muestras.save(m), true);
                 });
+        if (creacion.nueva()) {
+            notificaciones.muestraPorRevisar(creacion.muestra(), false);
+        }
+        return creacion;
     }
 
     @Transactional
@@ -81,7 +88,9 @@ public class MuestraService {
         }
         copiarDatos(req, m);
         m.setEstado(EstadoRevision.CORREGIDO);
-        return muestras.save(m);
+        Muestra guardada = muestras.save(m);
+        notificaciones.muestraPorRevisar(guardada, true);
+        return guardada;
     }
 
     @Transactional
@@ -103,7 +112,11 @@ public class MuestraService {
         m.setEstado(req.estado());
         m.setComentarioSupervisor(comentario.isEmpty() ? null : comentario);
         m.setRevisadoPor(revisor.getNombreUsuario());
-        return muestras.save(m);
+        Muestra guardada = muestras.save(m);
+        if (guardada.getEstado() == EstadoRevision.OBSERVADO) {
+            notificaciones.muestraObservada(guardada);
+        }
+        return guardada;
     }
 
     @Transactional
