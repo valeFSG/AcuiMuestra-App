@@ -92,6 +92,8 @@ public class Muestra {
 
     private Long iaFecha;
 
+    private Integer iaConteoDetector;
+
     protected Muestra() {}
 
     public Muestra(String id) {
@@ -160,10 +162,11 @@ public class Muestra {
     public String getIaModelo() { return iaModelo; }
     public String getIaAnalizadoPor() { return iaAnalizadoPor; }
     public Long getIaFecha() { return iaFecha; }
+    public Integer getIaConteoDetector() { return iaConteoDetector; }
 
     public void registrarAnalisisIa(int choritos, int cholgas, double porcentajeCholga, String confianza,
                                     String calidad, String motivoCalidad, String recomendacion,
-                                    String modelo, String analizadoPor, long fecha) {
+                                    String modelo, String analizadoPor, long fecha, Integer conteoDetector) {
         this.iaChoritos = choritos;
         this.iaCholgas = cholgas;
         this.iaPorcentajeCholga = porcentajeCholga;
@@ -174,6 +177,7 @@ public class Muestra {
         this.iaModelo = modelo;
         this.iaAnalizadoPor = analizadoPor;
         this.iaFecha = fecha;
+        this.iaConteoDetector = conteoDetector;
     }
 
     public Double getDensidadPorMetro() {

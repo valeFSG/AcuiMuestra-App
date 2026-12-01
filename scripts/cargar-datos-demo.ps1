@@ -1,7 +1,13 @@
 ﻿# Carga datos de demo en el servidor de AcuiMuestra (Render).
 # BORRA todas las muestras del servidor y crea 35 muestras ficticias y creíbles.
-# Uso (desde la carpeta del proyecto):  powershell -ExecutionPolicy Bypass -File scripts\cargar-datos-demo.ps1
+# Uso (desde la carpeta del proyecto):
+#   Borrar y cargar:   powershell -ExecutionPolicy Bypass -File scripts\cargar-datos-demo.ps1
+#   Solo borrar:       powershell -ExecutionPolicy Bypass -File scripts\cargar-datos-demo.ps1 -SoloBorrar
+#   Solo cargar:       powershell -ExecutionPolicy Bypass -File scripts\cargar-datos-demo.ps1 -SoloCargar
+#   Solo contar:       powershell -ExecutionPolicy Bypass -File scripts\cargar-datos-demo.ps1 -SoloContar
 # La clave de API se pide al ejecutar; no se guarda en ningún archivo.
+
+param([switch]$SoloBorrar, [switch]$SoloCargar, [switch]$SoloContar)
 
 $ErrorActionPreference = "Stop"
 $Base = "https://acuimuestra-app.onrender.com/api/muestras"
@@ -25,11 +31,18 @@ $respuesta = Llamar "GET" $Base "supervisor"
 $actuales = @()
 foreach ($x in $respuesta) { $actuales += $x }
 Write-Host "Muestras actuales en el servidor: $($actuales.Count)"
-$ok = Read-Host "Se BORRARAN todas y se cargaran 35 nuevas. Escribe SI para continuar"
-if ($ok -ne "SI") { Write-Host "Cancelado."; exit 0 }
+if ($SoloContar) { exit 0 }
 
-foreach ($m in $actuales) { Llamar "DELETE" "$Base/$($m.id)" "supervisor" | Out-Null }
-Write-Host "Borradas: $($actuales.Count)"
+if (-not $SoloCargar) {
+    $ok = Read-Host "Se BORRARAN las $($actuales.Count) muestras del servidor. Escribe SI para continuar"
+    if ($ok -ne "SI") { Write-Host "Cancelado."; exit 0 }
+    foreach ($m in $actuales) { Llamar "DELETE" "$Base/$($m.id)" "supervisor" | Out-Null }
+    Write-Host "Borradas: $($actuales.Count)"
+    if ($SoloBorrar) { Write-Host "Listo. El servidor quedó vacío."; exit 0 }
+} else {
+    $ok = Read-Host "Se CARGARAN 35 muestras (hay $($actuales.Count) ahora). Escribe SI para continuar"
+    if ($ok -ne "SI") { Write-Host "Cancelado."; exit 0 }
+}
 
 $null = Get-Random -SetSeed 2026
 $centros = @(

@@ -16,4 +16,5 @@ public record AnalisisIaResponse(
         String motivoCalidad,
         String recomendacion,
         String analizadoPor,
-        long fechaAnalisis) {}
+        long fechaAnalisis,
+        Integer conteoDetector) {}
