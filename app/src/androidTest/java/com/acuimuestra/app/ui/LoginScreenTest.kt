@@ -38,7 +38,11 @@ class LoginScreenTest {
     private fun mostrarLogin(onLoginExitoso: () -> Unit = {}) {
         compose.setContent {
             AcuiMuestraTheme {
-                LoginScreen(onLoginExitoso = onLoginExitoso, viewModel = LoginViewModel(UsuarioRepository(daoFalso)))
+                LoginScreen(
+                    onLoginExitoso = onLoginExitoso,
+                    viewModel = LoginViewModel(UsuarioRepository(daoFalso)),
+                    mostrarIntro = false
+                )
             }
         }
     }
