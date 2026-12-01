@@ -22,7 +22,14 @@ final class RespuestaIa {
             NO la cuentes como cholga: cuéntala como chorito y baja la confianza.
             - Cuenta solo individuos completos o claramente visibles; ignora conchas rotas vacías, algas, cuerda y fondo.
 
-            Responde SOLO con un objeto JSON con estas claves:
+            Cómo contar sin saltarte ninguno:
+            - Recorre la imagen de forma sistemática, fila por fila de arriba hacia abajo y, dentro de cada fila,             de izquierda a derecha.
+            - Anota cuántos individuos hay en cada fila. El total debe ser la suma de esas filas.
+            - Incluye los que están en los bordes o parcialmente tapados si se ve más de la mitad de la concha.
+            - No estimes ni redondees: si hay muchos individuos, igual cuéntalos uno por uno.
+
+            Responde SOLO con un objeto JSON con estas claves, en este orden:
+            "conteoPorFila": lista de enteros con los individuos (choritos y cholgas) de cada fila, de arriba hacia abajo,
             "conteoChoritos": número entero de choritos visibles (0 si no hay),
             "conteoCholgas": número entero de cholgas visibles (0 si no hay),
             "confianza": "alta", "media" o "baja", según qué tan seguro estás del conteo y de la diferenciación,
@@ -34,6 +41,7 @@ final class RespuestaIa {
 
     private static final Pattern CHORITOS = Pattern.compile("\"conteoChoritos\"\\s*:\\s*(\\d{1,6})");
     private static final Pattern CONTEO_ANTIGUO = Pattern.compile("\"conteoEstimado\"\\s*:\\s*(\\d{1,6})");
+    private static final Pattern POR_FILA = Pattern.compile("\"conteoPorFila\"\\s*:\\s*\\[([\\d,\\s]*)\\]");
     private static final Pattern CHOLGAS = Pattern.compile("\"conteoCholgas\"\\s*:\\s*(\\d{1,6})");
     private static final Pattern HAY_CHOLGAS = Pattern.compile("\"hayCholgas\"\\s*:\\s*(true|false)");
     private static final Pattern CONFIANZA = Pattern.compile("\"confianza\"\\s*:\\s*\"(alta|media|baja)\"", Pattern.CASE_INSENSITIVE);
@@ -53,6 +61,10 @@ final class RespuestaIa {
             Matcher hay = HAY_CHOLGAS.matcher(json);
             cholgas = hay.find() && Boolean.parseBoolean(hay.group(1)) ? 1 : 0;
         }
+        int filas = sumaFilas(json);
+        if (filas > choritos + cholgas) {
+            choritos = filas - cholgas;
+        }
         return new ResultadoIa(
                 choritos,
                 cholgas,
@@ -62,6 +74,17 @@ final class RespuestaIa {
                 textoDe("recomendacion", json),
                 textoDe("comentario", json),
                 null);
+    }
+
+    private static int sumaFilas(String json) {
+        Matcher m = POR_FILA.matcher(json);
+        if (!m.find()) return 0;
+        int total = 0;
+        for (String parte : m.group(1).split(",")) {
+            String limpio = parte.strip();
+            if (!limpio.isEmpty() && limpio.length() <= 6) total += Integer.parseInt(limpio);
+        }
+        return total;
     }
 
     private static Integer entero(Pattern patron, String json) {
@@ -80,7 +103,8 @@ final class RespuestaIa {
     }
 
     private static String ultimoJson(String texto) {
-        int clave = Math.max(texto.lastIndexOf("\"conteoChoritos\""), texto.lastIndexOf("\"conteoEstimado\""));
+        int clave = Math.max(texto.lastIndexOf("\"conteoPorFila\""),
+                Math.max(texto.lastIndexOf("\"conteoChoritos\""), texto.lastIndexOf("\"conteoEstimado\"")));
         if (clave < 0) return texto;
         int inicio = texto.lastIndexOf('{', clave);
         return inicio < 0 ? texto.substring(clave) : texto.substring(inicio);

@@ -87,7 +87,7 @@ En el Detalle de una muestra con foto, la supervisora o el analista toca **Anali
 
 Lo compara con el conteo del operador y sugiere **revisar** si la diferencia supera el 20 %, si hay cholgas o si la foto es mala. La IA es una **segunda opinión**: no reemplaza el conteo (humano en el ciclo).
 
-**Proveedores con respaldo automático:** primero **Gemini** (máximo 10 segundos; prueba varios modelos configurables con `GEMINI_MODEL`) y, si no responde, **Groq** con un modelo abierto de visión (`GROQ_MODEL`, por defecto `qwen/qwen3.8-27b`). Las claves (`GEMINI_API_KEY`, `GROQ_API_KEY`) solo existen como variables de entorno del servidor. Se usan los niveles gratuitos, por lo que los datos enviados son ficticios.
+**Proveedores con respaldo automático:** primero **Gemini** (máximo 20 segundos; prueba varios modelos configurables con `GEMINI_MODEL`) y, si no responde, **Groq** con un modelo abierto de visión (`GROQ_MODEL`, por defecto `qwen/qwen3.8-27b`). Las claves (`GEMINI_API_KEY`, `GROQ_API_KEY`) solo existen como variables de entorno del servidor. Se usan los niveles gratuitos, por lo que los datos enviados son ficticios.
 
 **Hoja de ruta:** con un protocolo de foto estándar (1 kg de choritos separados sobre bandeja clara), las fotos marcadas con el conteo asistido sirven como datos etiquetados para entrenar un modelo propio que cuente y distinga chorito de cholga.
 
