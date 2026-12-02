@@ -14,6 +14,7 @@ public class AnalisisIaService {
 
     public static final double UMBRAL_DIFERENCIA = 20.0;
     public static final double UMBRAL_CHOLGA = 10.0;
+    static final String MODELO_DETECTOR = "detector YOLO";
 
     private final MuestraRepository muestras;
     private final FotoMuestraRepository fotos;
@@ -37,18 +38,26 @@ public class AnalisisIaService {
         byte[] foto = fotos.findById(id)
                 .map(FotoMuestra::getDatos)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La muestra " + id + " no tiene foto en el servidor"));
-        if (!analizador.configurado()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "El análisis con IA no está configurado en el servidor (GEMINI_API_KEY)");
-        }
         Integer detector = detectorChoritos.contar(foto);
-        ResultadoIa resultado = analizador.analizar(foto);
-        String modelo = resultado.modelo() != null ? resultado.modelo() : analizador.modelo();
+        if (detector == null) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "El detector YOLO no pudo analizar la foto");
+        }
+        ResultadoIa resultado = soloDetector(detector, muestra.getConteo());
+        String modelo = resultado.modelo();
         long ahora = System.currentTimeMillis();
         muestra.registrarAnalisisIa(resultado.conteoChoritos(), resultado.conteoCholgas(), resultado.porcentajeCholga(),
                 resultado.confianza(), resultado.calidadFoto(), recortar(resultado.motivoCalidad()),
                 recortar(resultado.recomendacion()), modelo, usuario, ahora, detector);
         muestras.save(muestra);
         return armar(resultado, muestra.getConteo(), modelo, usuario, ahora, detector);
+    }
+
+    static ResultadoIa soloDetector(int detector, int conteoOperador) {
+        boolean cuadra = conteoOperador <= 0
+                || Math.abs(detector - conteoOperador) * 100.0 / conteoOperador <= UMBRAL_DIFERENCIA;
+        String recomendacion = cuadra ? "Validar conteo." : "Revisar conteo: difiere más de 20 % del detector.";
+        return new ResultadoIa(detector, 0, "alta", "buena", "Conteo automático con detector YOLO.",
+                recomendacion, null, MODELO_DETECTOR);
     }
 
     private static String recortar(String texto) {
