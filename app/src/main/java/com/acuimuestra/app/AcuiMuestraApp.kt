@@ -1,5 +1,6 @@
 package com.acuimuestra.app
 
+import com.acuimuestra.app.vision.DetectorOnnxAndroid
 import android.app.Application
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -50,6 +51,7 @@ class AppContainer(app: Application, db: AcuiMuestraDatabase) {
     val analisisIaRepository = AnalisisIaRepository(api) { usuarioRepository.usuarioActual.value?.usuario }
     val relojRed = RelojRed()
     val proveedorGps = ProveedorGpsAndroid(app)
+    val detectorChoritos = DetectorOnnxAndroid(app)
     val marinaRepository = MarinaRepository(MarinaCliente.crear())
 }
 

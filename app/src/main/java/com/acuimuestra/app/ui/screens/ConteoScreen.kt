@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.acuimuestra.app.ui.components.ConteoAsistido
 import com.acuimuestra.app.ui.components.FotoMuestra
+import com.acuimuestra.app.ui.components.MedirCalibre
+import com.acuimuestra.app.vision.AnalisisFoto
 import com.acuimuestra.app.viewmodel.CampoRegistro
 import com.acuimuestra.app.viewmodel.RegistroViewModel
 import com.acuimuestra.app.viewmodel.ReglasRegistro
@@ -37,7 +39,25 @@ fun ConteoScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val f = estado.formulario
     var mostrarConteo by remember { mutableStateOf(false) }
+    var mostrarCalibre by remember { mutableStateOf(false) }
     val foto = f.fotoUri
+    val analizada = f.fotoAnalizada
+
+    if (mostrarCalibre && foto != null && analizada != null) {
+        MedirCalibre(
+            fotoUri = foto,
+            foto = analizada,
+            puntos = f.puntosEscala,
+            calibre = f.calibreFoto,
+            onPunto = viewModel::agregarPuntoEscala,
+            onLimpiar = viewModel::limpiarEscala,
+            onUsar = {
+                viewModel.usarCalibre()
+                mostrarCalibre = false
+            },
+            onCerrar = { mostrarCalibre = false }
+        )
+    }
 
     if (mostrarConteo && foto != null) {
         ConteoAsistido(
@@ -94,6 +114,64 @@ fun ConteoScreen(
                         )
                     }
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+                }
+            }
+        }
+
+        if (foto != null) {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Conteo automático · YOLO", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    when {
+                        f.detectando -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text("Detectando choritos en la foto…", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                        }
+                        analizada == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("No se pudo analizar la foto en el celular.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = viewModel::detectarDeNuevo) { Text("Reintentar") }
+                        }
+                        else -> {
+                            Text(
+                                "${analizada.conteo} choritos detectados",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            AnalisisFoto.avisos(analizada).forEach { aviso ->
+                                Text(aviso.texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                            f.calibreFoto?.let { c ->
+                                Text(
+                                    "Calibre: ${c.promedioMm} mm promedio (${c.minimoMm}–${c.maximoMm} mm) · ${c.enTallaPct} % en talla",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Text(
+                                "Revisa las marcas en el conteo asistido: agrega los que falten o quita los que sobren.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = viewModel::usarConteoDetector,
+                                    enabled = analizada.conteo > 0,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Usar ${analizada.conteo}") }
+                                OutlinedButton(
+                                    onClick = { mostrarCalibre = true },
+                                    enabled = analizada.conteo > 0,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Medir calibre") }
+                            }
+                        }
+                    }
                 }
             }
         }
