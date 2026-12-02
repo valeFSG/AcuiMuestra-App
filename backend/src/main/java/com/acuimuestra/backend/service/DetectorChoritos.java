@@ -73,7 +73,12 @@ public class DetectorChoritos {
                 return null;
             }
             entorno = OrtEnvironment.getEnvironment();
-            sesion = entorno.createSession(in.readAllBytes(), new OrtSession.SessionOptions());
+            OrtSession.SessionOptions opciones = new OrtSession.SessionOptions();
+            opciones.setIntraOpNumThreads(1);
+            opciones.setInterOpNumThreads(1);
+            opciones.setCPUArenaAllocator(false);
+            opciones.setMemoryPatternOptimization(false);
+            sesion = entorno.createSession(in.readAllBytes(), opciones);
             log.info("Detector de choritos activo (modelo {})", recurso);
         } catch (Exception | LinkageError e) {
             fallo = true;
