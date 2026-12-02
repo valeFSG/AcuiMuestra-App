@@ -16,6 +16,10 @@ import com.acuimuestra.app.data.repository.CatalogoRepository
 import com.acuimuestra.app.data.repository.MemoriaUbicacion
 import com.acuimuestra.app.data.repository.MuestraRepository
 import com.acuimuestra.app.data.repository.UsuarioRepository
+import com.acuimuestra.app.vision.AnalisisFoto
+import com.acuimuestra.app.vision.Calibre
+import com.acuimuestra.app.vision.DetectorChoritosLocal
+import com.acuimuestra.app.vision.FotoAnalizada
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -47,8 +51,14 @@ data class FormularioRegistro(
     val horaVerificada: Boolean = true,
     val ubicacionRecordada: Boolean = false,
     val posicion: PosicionGps? = null,
-    val estadoGps: EstadoGps = EstadoGps.INACTIVO
-)
+    val estadoGps: EstadoGps = EstadoGps.INACTIVO,
+    val detectando: Boolean = false,
+    val fotoAnalizada: FotoAnalizada? = null,
+    val puntosEscala: List<Marca> = emptyList(),
+    val calibreFoto: Calibre? = null
+) {
+    val conteoDetector: Int? get() = fotoAnalizada?.conteo
+}
 
 data class RegistroUiState(
     val formulario: FormularioRegistro = FormularioRegistro(),
@@ -113,7 +123,8 @@ class RegistroViewModel(
     private val usuarioRepository: UsuarioRepository,
     private val relojRed: RelojRed,
     private val memoria: MemoriaUbicacion? = null,
-    private val gps: ProveedorGps? = null
+    private val gps: ProveedorGps? = null,
+    private val detector: DetectorChoritosLocal? = null
 ) : ViewModel() {
 
     private val formulario = MutableStateFlow(FormularioRegistro())
@@ -177,9 +188,73 @@ class RegistroViewModel(
     fun onObservacionesChange(valor: String) = actualizar(CampoRegistro.OBSERVACIONES) { it.copy(observaciones = valor) }
     fun onCalibreChange(valor: String) = actualizar(CampoRegistro.CALIBRE) { it.copy(calibrePromedioMm = valor) }
     fun onPesoChange(valor: String) = actualizar(CampoRegistro.PESO) { it.copy(pesoGramos = valor) }
-    fun onFotoChange(uri: String?) = formulario.update {
-        if (uri == it.fotoUri) it
-        else it.copy(fotoUri = uri, marcas = emptyList(), conteoMarcado = null, errorGeneral = null)
+    fun onFotoChange(uri: String?) {
+        if (uri == formulario.value.fotoUri) return
+        formulario.update {
+            it.copy(
+                fotoUri = uri, marcas = emptyList(), conteoMarcado = null, errorGeneral = null,
+                fotoAnalizada = null, puntosEscala = emptyList(), calibreFoto = null, detectando = false
+            )
+        }
+        if (uri != null) detectar(uri)
+    }
+
+    fun detectarDeNuevo() {
+        val uri = formulario.value.fotoUri ?: return
+        if (formulario.value.detectando) return
+        detectar(uri)
+    }
+
+    private fun detectar(uri: String) {
+        val local = detector ?: return
+        formulario.update { it.copy(detectando = true) }
+        viewModelScope.launch {
+            val resultado = runCatching { local.analizar(uri) }.getOrNull()
+            formulario.update { actual ->
+                if (actual.fotoUri != uri) actual
+                else actual.copy(
+                    detectando = false,
+                    fotoAnalizada = resultado,
+                    marcas = if (actual.marcas.isEmpty() && resultado != null) marcasDe(resultado) else actual.marcas,
+                    calibreFoto = null,
+                    puntosEscala = emptyList()
+                )
+            }
+        }
+    }
+
+    private fun marcasDe(foto: FotoAnalizada) =
+        foto.cajas.map { Marca(it.centroX / foto.ancho, it.centroY / foto.alto) }
+
+    fun usarConteoDetector() {
+        val foto = formulario.value.fotoAnalizada ?: return
+        if (foto.conteo == 0) return
+        formulario.update { it.copy(marcas = marcasDe(foto)) }
+        usarConteoAsistido()
+    }
+
+    fun agregarPuntoEscala(x: Float, y: Float) {
+        val punto = Marca(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
+        formulario.update { actual ->
+            val puntos = if (actual.puntosEscala.size >= 2) listOf(punto) else actual.puntosEscala + punto
+            actual.copy(puntosEscala = puntos, calibreFoto = calcularCalibre(actual.fotoAnalizada, puntos))
+        }
+    }
+
+    fun limpiarEscala() = formulario.update { it.copy(puntosEscala = emptyList(), calibreFoto = null) }
+
+    fun usarCalibre() {
+        val calibre = formulario.value.calibreFoto ?: return
+        onCalibreChange(calibre.promedioMm.toString())
+    }
+
+    private fun calcularCalibre(foto: FotoAnalizada?, puntos: List<Marca>): Calibre? {
+        if (foto == null || puntos.size < 2) return null
+        val (a, b) = puntos
+        val escala = AnalisisFoto.pixelesPorCm(
+            a.x * foto.ancho, a.y * foto.alto, b.x * foto.ancho, b.y * foto.alto
+        ) ?: return null
+        return AnalisisFoto.calibre(foto, escala)
     }
 
     fun validarFoto(): Boolean {
@@ -294,7 +369,8 @@ class RegistroViewModel(
                 val contenedor = contenedor()
                 RegistroViewModel(
                     contenedor.muestraRepository, contenedor.catalogoRepository, contenedor.usuarioRepository,
-                    contenedor.relojRed, contenedor.preferenciasRepository, contenedor.proveedorGps
+                    contenedor.relojRed, contenedor.preferenciasRepository, contenedor.proveedorGps,
+                    contenedor.detectorChoritos
                 )
             }
         }
