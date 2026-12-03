@@ -1,5 +1,12 @@
 package com.acuimuestra.app.ui.screens
 
+import com.acuimuestra.app.ui.ReporteMuestra
+import com.acuimuestra.app.ui.compartirReporte
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.acuimuestra.app.ui.abrirMapa
 import com.acuimuestra.app.data.local.PosicionGps
 import androidx.compose.material.icons.outlined.Map
@@ -114,6 +121,7 @@ fun DetalleScreen(
                                     if (muestra.horaVerificada) " · hora de red" else " · no verificada (sin conexión)"
                         )
                         Dato("Operador", muestra.operadorNombre)
+                        Dato("Prioridad", if (muestra.urgente) "Urgente" else "Normal")
                         muestra.revisorNombre?.let { Dato("Revisado por", it) }
                         Dato("Fotografía", if (muestra.fotoUri != null) "Adjunta" else "Sin fotografía")
                         muestra.conteoMarcado?.let { marcadas ->
@@ -145,6 +153,24 @@ fun DetalleScreen(
                         )
                     }
                     val context = LocalContext.current
+                    val alcance = rememberCoroutineScope()
+                    var generando by remember { mutableStateOf(false) }
+                    Button(
+                        onClick = {
+                            generando = true
+                            alcance.launch {
+                                runCatching { withContext(Dispatchers.IO) { ReporteMuestra.generar(context, muestra) } }
+                                    .onSuccess { compartirReporte(context, it) }
+                                generando = false
+                            }
+                        },
+                        enabled = !generando,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        if (generando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Text("Descargar reporte PDF", fontWeight = FontWeight.SemiBold)
+                    }
                     OutlinedButton(
                         onClick = { compartirTexto(context, muestra.resumenTexto()) },
                         shape = RoundedCornerShape(14.dp),

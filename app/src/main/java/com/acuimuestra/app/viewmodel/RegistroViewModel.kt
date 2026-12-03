@@ -55,7 +55,8 @@ data class FormularioRegistro(
     val detectando: Boolean = false,
     val fotoAnalizada: FotoAnalizada? = null,
     val puntosEscala: List<Marca> = emptyList(),
-    val calibreFoto: Calibre? = null
+    val calibreFoto: Calibre? = null,
+    val urgente: Boolean? = null
 ) {
     val conteoDetector: Int? get() = fotoAnalizada?.conteo
 }
@@ -187,6 +188,7 @@ class RegistroViewModel(
     fun onConteoChange(valor: String) = actualizar(CampoRegistro.CONTEO) { it.copy(conteo = valor) }
     fun onObservacionesChange(valor: String) = actualizar(CampoRegistro.OBSERVACIONES) { it.copy(observaciones = valor) }
     fun onCalibreChange(valor: String) = actualizar(CampoRegistro.CALIBRE) { it.copy(calibrePromedioMm = valor) }
+    fun onUrgenteChange(valor: Boolean) = formulario.update { it.copy(urgente = valor, errorGeneral = null) }
     fun onPesoChange(valor: String) = actualizar(CampoRegistro.PESO) { it.copy(pesoGramos = valor) }
     fun onFotoChange(uri: String?) {
         if (uri == formulario.value.fotoUri) return
@@ -293,6 +295,11 @@ class RegistroViewModel(
         if (!validarDatos()) return
         val f = formulario.value
         if (!validarFoto()) return
+        val urgente = f.urgente
+        if (urgente == null) {
+            formulario.update { it.copy(errorGeneral = "Indica si la muestra es urgente") }
+            return
+        }
         val operador = usuarioRepository.usuarioActual.value
         val centroId = f.centroId
         val trenId = f.trenId
@@ -322,7 +329,8 @@ class RegistroViewModel(
                         conteoMarcado = f.conteoMarcado,
                         latitud = f.posicion?.latitud,
                         longitud = f.posicion?.longitud,
-                        precisionGpsM = f.posicion?.precisionM
+                        precisionGpsM = f.posicion?.precisionM,
+                        urgente = urgente
                     )
                 )
             }.onSuccess { id ->

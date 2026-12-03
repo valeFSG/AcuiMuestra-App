@@ -2,6 +2,7 @@ package com.acuimuestra.app.ui.screens
 
 import com.acuimuestra.app.ui.components.EtiquetaVolver
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,13 +78,37 @@ fun ResumenScreen(
             }
         }
 
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            border = if (f.urgente == null && f.errorGeneral != null) BorderStroke(1.5.dp, MaterialTheme.colorScheme.error) else null,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("¿La muestra es urgente? *", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Si es urgente, el supervisor recibe una notificación al instante. Si no, la verá en su panel.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OpcionUrgencia("Sí, urgente", f.urgente == true, MaterialTheme.colorScheme.error, Modifier.weight(1f)) {
+                        viewModel.onUrgenteChange(true)
+                    }
+                    OpcionUrgencia("No", f.urgente == false, MaterialTheme.colorScheme.primary, Modifier.weight(1f)) {
+                        viewModel.onUrgenteChange(false)
+                    }
+                }
+            }
+        }
+
         f.errorGeneral?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
 
         Button(
             onClick = viewModel::guardar,
-            enabled = !f.guardando,
+            enabled = !f.guardando && f.urgente != null,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
@@ -103,7 +128,8 @@ fun ResumenScreen(
                 Text(
                     "Fecha y hora: ${f.fechaGuardada?.comoFechaHora() ?: "—"}" +
                             (if (f.horaVerificada) " (hora de red)." else " (sin conexión: hora del dispositivo, no verificada).") +
-                            "\nQuedó Pendiente de revisión por el supervisor."
+                            "\nQuedó Pendiente de revisión por el supervisor." +
+                            (if (f.urgente == true) "\nMarcada como urgente: se notificará al supervisor." else "\nEl supervisor la verá en su panel.")
                 )
             },
             confirmButton = {
@@ -113,6 +139,20 @@ fun ResumenScreen(
                 }) { Text("Volver al inicio") }
             }
         )
+    }
+}
+
+@Composable
+private fun OpcionUrgencia(texto: String, elegida: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
+    if (elegida) {
+        Button(
+            onClick = onClick,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = color),
+            modifier = modifier.height(48.dp)
+        ) { Text(texto, fontWeight = FontWeight.SemiBold) }
+    } else {
+        OutlinedButton(onClick = onClick, shape = RoundedCornerShape(12.dp), modifier = modifier.height(48.dp)) { Text(texto) }
     }
 }
 

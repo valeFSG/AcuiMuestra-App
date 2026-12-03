@@ -73,7 +73,7 @@ public class MuestraService {
                     m.setOperador(operador.getNombreUsuario());
                     return new Creacion(muestras.save(m), true);
                 });
-        if (creacion.nueva()) {
+        if (creacion.nueva() && creacion.muestra().isUrgente()) {
             notificaciones.muestraPorRevisar(creacion.muestra(), false);
         }
         return creacion;
@@ -89,7 +89,7 @@ public class MuestraService {
         copiarDatos(req, m);
         m.setEstado(EstadoRevision.CORREGIDO);
         Muestra guardada = muestras.save(m);
-        notificaciones.muestraPorRevisar(guardada, true);
+        if (guardada.isUrgente()) notificaciones.muestraPorRevisar(guardada, true);
         return guardada;
     }
 
@@ -186,6 +186,7 @@ public class MuestraService {
         m.setCalibrePromedioMm(req.calibrePromedioMm());
         m.setPesoGramos(req.pesoGramos());
         m.setFotoNombre(vacioANull(req.fotoNombre()));
+        m.setUrgente(Boolean.TRUE.equals(req.urgente()));
         if (req.latitud() != null && req.longitud() != null) {
             m.setUbicacionGps(req.latitud(), req.longitud(), req.precisionGpsM());
         }

@@ -15,7 +15,7 @@ import com.acuimuestra.app.data.model.Usuario
 
 @Database(
     entities = [Usuario::class, Centro::class, Tren::class, Linea::class, Muestra::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AcuiMuestraDatabase : RoomDatabase() {
@@ -38,6 +38,12 @@ abstract class AcuiMuestraDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRACION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE muestras ADD COLUMN urgente INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile private var instancia: AcuiMuestraDatabase? = null
 
         fun obtener(context: Context): AcuiMuestraDatabase =
@@ -47,7 +53,7 @@ abstract class AcuiMuestraDatabase : RoomDatabase() {
                     AcuiMuestraDatabase::class.java,
                     "acuimuestra.db"
                 )
-                    .addMigrations(MIGRACION_6_7, MIGRACION_7_8)
+                    .addMigrations(MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instancia = it }

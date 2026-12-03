@@ -22,5 +22,6 @@ public record MuestraRequest(
         @Min(value = 1, message = "Debe ser mayor a 0") Integer conteoMarcado,
         @DecimalMin(value = "-90", message = "Latitud inválida") @DecimalMax(value = "90", message = "Latitud inválida") Double latitud,
         @DecimalMin(value = "-180", message = "Longitud inválida") @DecimalMax(value = "180", message = "Longitud inválida") Double longitud,
-        @DecimalMin(value = "0", message = "Precisión inválida") Double precisionGpsM
+        @DecimalMin(value = "0", message = "Precisión inválida") Double precisionGpsM,
+        Boolean urgente
 ) {}

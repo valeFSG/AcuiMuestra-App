@@ -63,7 +63,7 @@ class NotificacionServiceTest {
         servicio.muestraPorRevisar(muestra(), false);
 
         verify(enviador).enviar(eq(List.of("tok-sup")), argThat((Map<String, String> d) ->
-                d.get("titulo").equals("Nueva muestra por revisar")));
+                d.get("titulo").equals("Muestra urgente por revisar")));
     }
 
     @Test
