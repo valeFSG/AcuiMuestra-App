@@ -115,7 +115,8 @@ data class MuestraEnvio(
     val conteoMarcado: Int? = null,
     val latitud: Double? = null,
     val longitud: Double? = null,
-    val precisionGpsM: Double? = null
+    val precisionGpsM: Double? = null,
+    val urgente: Boolean = false
 )
 
 data class MuestraRemota(
@@ -149,7 +150,8 @@ data class MuestraRemota(
     val iaConteoDetector: Int? = null,
     val latitud: Double? = null,
     val longitud: Double? = null,
-    val precisionGpsM: Double? = null
+    val precisionGpsM: Double? = null,
+    val urgente: Boolean = false
 ) {
     fun analisis(): AnalisisGuardado? {
         val choritos = iaChoritos ?: return null

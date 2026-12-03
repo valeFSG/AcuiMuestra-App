@@ -66,6 +66,8 @@ public class Muestra {
 
     private Double precisionGpsM;
 
+    private Boolean urgente;
+
     private Integer iaChoritos;
 
     private Integer iaCholgas;
@@ -145,6 +147,9 @@ public class Muestra {
     public Double getLatitud() { return latitud; }
     public Double getLongitud() { return longitud; }
     public Double getPrecisionGpsM() { return precisionGpsM; }
+
+    public boolean isUrgente() { return Boolean.TRUE.equals(urgente); }
+    public void setUrgente(boolean urgente) { this.urgente = urgente; }
 
     public void setUbicacionGps(Double latitud, Double longitud, Double precisionGpsM) {
         this.latitud = latitud;

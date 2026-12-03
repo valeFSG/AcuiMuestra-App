@@ -54,7 +54,7 @@ public class NotificacionService {
                     .map(Usuario::getNombreUsuario)
                     .toList();
             avisar(supervisores,
-                    corregida ? "Muestra corregida por revisar" : "Nueva muestra por revisar",
+                    corregida ? "Muestra urgente corregida" : "Muestra urgente por revisar",
                     "Muestra " + codigo(m.getId()) + " de " + m.getCentro() + ", " + m.getLinea() + ".",
                     m.getId());
         } catch (RuntimeException e) {

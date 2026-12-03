@@ -25,5 +25,6 @@ data class MuestraDetalle(
     val analisisIa: String? = null,
     val latitud: Double? = null,
     val longitud: Double? = null,
-    val precisionGpsM: Double? = null
+    val precisionGpsM: Double? = null,
+    val urgente: Boolean = false
 )

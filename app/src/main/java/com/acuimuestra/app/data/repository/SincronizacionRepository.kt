@@ -103,7 +103,8 @@ class SincronizacionRepository(
             analisisIa = remota.analisis()?.aJson() ?: local?.analisisIa,
             latitud = remota.latitud ?: local?.latitud,
             longitud = remota.longitud ?: local?.longitud,
-            precisionGpsM = remota.precisionGpsM ?: local?.precisionGpsM
+            precisionGpsM = remota.precisionGpsM ?: local?.precisionGpsM,
+            urgente = remota.urgente
         )
     }
 
@@ -166,5 +167,6 @@ fun MuestraPendiente.aEnvio() = MuestraEnvio(
     conteoMarcado = muestra.conteoMarcado,
     latitud = muestra.latitud,
     longitud = muestra.longitud,
-    precisionGpsM = muestra.precisionGpsM
+    precisionGpsM = muestra.precisionGpsM,
+    urgente = muestra.urgente
 )

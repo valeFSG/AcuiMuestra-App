@@ -71,6 +71,7 @@ class RegistroViewModelTest {
         viewModel.seleccionarTren(1)
         viewModel.seleccionarLinea(1)
         viewModel.onFotoChange("file:///foto.jpg")
+        viewModel.onUrgenteChange(false)
     }
 
     @Test
@@ -204,6 +205,38 @@ class RegistroViewModelTest {
             assertEquals("file:///foto.jpg", fotoUri)
             assertEquals(2, conteoMarcado)
         }
+    }
+
+    @Test
+    fun guardar_sinIndicarUrgencia_noGuardaYPideRespuesta() = runTest {
+        observar()
+        viewModel.seleccionarCentro(1)
+        viewModel.seleccionarTren(1)
+        viewModel.seleccionarLinea(1)
+        viewModel.onFotoChange("file:///foto.jpg")
+        viewModel.onConteoChange("185")
+
+        viewModel.guardar()
+
+        assertEquals("Indica si la muestra es urgente", formulario.errorGeneral)
+        coVerify(exactly = 0) { muestraRepository.guardar(any()) }
+    }
+
+    @Test
+    fun guardar_urgente_seGuardaMarcada() = runTest {
+        observar()
+        completarUbicacion()
+        viewModel.onConteoChange("185")
+        viewModel.onUrgenteChange(true)
+        val guardada = slot<Muestra>()
+        coEvery { muestraRepository.guardar(capture(guardada)) } returns 3L
+
+        viewModel.guardar()
+
+        assertTrue(guardada.captured.urgente)
+        assertEquals(true, formulario.urgente)
+        viewModel.reiniciar()
+        assertNull(formulario.urgente)
     }
 
     @Test
