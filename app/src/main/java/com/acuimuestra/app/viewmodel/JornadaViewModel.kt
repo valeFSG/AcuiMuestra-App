@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.acuimuestra.app.calculo.Jornada
 import com.acuimuestra.app.calculo.ResumenJornada
+import com.acuimuestra.app.data.model.MuestraDetalle
 import com.acuimuestra.app.data.model.MuestraResumen
 import com.acuimuestra.app.data.model.Rol
 import com.acuimuestra.app.data.repository.FiltroMuestras
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -31,7 +33,7 @@ data class JornadaUiState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JornadaViewModel(
-    muestraRepository: MuestraRepository,
+    private val muestraRepository: MuestraRepository,
     usuarioRepository: UsuarioRepository,
     private val ahora: () -> Long = System::currentTimeMillis,
     private val zona: TimeZone = TimeZone.getDefault()
@@ -51,6 +53,9 @@ class JornadaViewModel(
     val estado: StateFlow<JornadaUiState> = combine(dia, muestras) { d, lista ->
         JornadaUiState(d, d == hoy, lista.sortedBy { it.fechaHora }, Jornada.resumir(lista))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JornadaUiState(dia = hoy))
+
+    suspend fun detalles(): List<MuestraDetalle> =
+        estado.value.muestras.mapNotNull { runCatching { muestraRepository.detalle(it.id).first() }.getOrNull() }
 
     fun diaAnterior() = dia.update { anteriorDia(it, zona) }
 

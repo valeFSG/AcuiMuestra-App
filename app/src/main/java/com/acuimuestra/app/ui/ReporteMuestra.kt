@@ -221,7 +221,7 @@ object ReporteMuestra {
         return archivo
     }
 
-    private fun dibujarCalibres(lienzo: Canvas, area: RectF, medidas: List<MedidaGuardada>) {
+    internal fun dibujarCalibres(lienzo: Canvas, area: RectF, medidas: List<MedidaGuardada>) {
         val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f }
         val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC05131F.toInt() }
         val texto = pincel(6.5f, 0, true)
@@ -253,7 +253,7 @@ object ReporteMuestra {
         }
     }
 
-    private fun cargarFoto(context: Context, fotoUri: String?): Bitmap? = runCatching {
+    internal fun cargarFoto(context: Context, fotoUri: String?): Bitmap? = runCatching {
         if (fotoUri.isNullOrBlank()) return null
         val uri = Uri.parse(fotoUri)
         val abrir = {
