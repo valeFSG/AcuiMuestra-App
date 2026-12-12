@@ -43,4 +43,28 @@ class UsuarioYCatalogoRepositoryTest {
         assertEquals(2L, repositorio.trenes(1).first().single().id)
         assertEquals(3L, repositorio.lineas(2).first().single().id)
     }
+
+    @Test
+    fun resolver_usaLosNombresEscritosYCreaLosQueFaltan() = runTest {
+        val dao = mockk<CatalogoDao>()
+        coEvery { dao.idTren(1, "PY") } returns 4L
+        coEvery { dao.idLinea(4, "py403") } returns null
+        coEvery { dao.insertarLinea(Linea(trenId = 4, nombre = "py403")) } returns 9L
+        coEvery { dao.idTren(1, "Tren 2") } returns null
+        coEvery { dao.insertarTren(Tren(centroId = 1, nombre = "Tren 2")) } returns 5L
+        coEvery { dao.idLinea(5, "L1") } returns 6L
+        coEvery { dao.nombreTren(4) } returns "PY"
+        coEvery { dao.nombreLinea(9) } returns "py403"
+        coEvery { dao.nombreTren(7) } returns null
+        coEvery { dao.nombreLinea(8) } returns null
+        val repositorio = CatalogoRepository(dao)
+
+        assertEquals(com.acuimuestra.app.data.model.Ubicacion(1, 4, 9), repositorio.resolver(1, "  PY ", "py403"))
+        assertEquals(com.acuimuestra.app.data.model.Ubicacion(1, 5, 6), repositorio.resolver(1, "Tren   2", "L1"))
+        assertEquals("PY" to "py403", repositorio.nombres(4, 9))
+        assertEquals(null, repositorio.nombres(7, 9))
+        assertEquals(null, repositorio.nombres(4, 8))
+        assertEquals("a b", CatalogoRepository.limpiar("  a \t b "))
+        assertEquals(true, runCatching { repositorio.resolver(1, " ", "x") }.isFailure)
+    }
 }

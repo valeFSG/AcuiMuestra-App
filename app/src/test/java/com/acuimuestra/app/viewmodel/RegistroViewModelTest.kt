@@ -59,6 +59,9 @@ class RegistroViewModelTest {
         every { usuarios.usuarioActual } returns sesion
         coEvery { reloj.ahora() } returns HoraRegistro(millis = 5_000, verificada = true)
         coEvery { muestraRepository.guardar(any()) } returns 9L
+        coEvery { muestraRepository.datosPeso(any(), any()) } returns emptyList()
+        coEvery { catalogo.resolver(any(), any(), any()) } returns Ubicacion(1, 1, 1)
+        coEvery { catalogo.nombres(any(), any()) } returns ("Tren 1" to "Línea 1")
         viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj)
     }
 
@@ -68,8 +71,8 @@ class RegistroViewModelTest {
 
     private fun completarUbicacion() {
         viewModel.seleccionarCentro(1)
-        viewModel.seleccionarTren(1)
-        viewModel.seleccionarLinea(1)
+        viewModel.onTrenChange("Tren 1")
+        viewModel.onLineaChange("Línea 1")
         viewModel.onFotoChange("file:///foto.jpg")
         viewModel.onUrgenteChange(false)
     }
@@ -82,25 +85,28 @@ class RegistroViewModelTest {
 
         val errores = formulario.errores
         assertEquals("Selecciona un centro", errores[CampoRegistro.CENTRO])
-        assertEquals("Selecciona un tren", errores[CampoRegistro.TREN])
-        assertEquals("Selecciona una línea", errores[CampoRegistro.LINEA])
+        assertEquals("Escribe el tren", errores[CampoRegistro.TREN])
+        assertEquals("Escribe la línea", errores[CampoRegistro.LINEA])
     }
 
     @Test
-    fun seleccionEnCascada_cargaTrenesYLineasYLimpiaAlCambiarCentro() = runTest {
+    fun trenYLineaEscritos_seValidanYSeConservanAlCambiarCentro() = runTest {
         observar()
 
         completarUbicacion()
-        assertEquals(1, viewModel.estado.value.trenes.size)
-        assertEquals(1, viewModel.estado.value.lineas.size)
         assertTrue(viewModel.validarUbicacion())
+        viewModel.onLineaChange("x".repeat(41))
+        assertFalse(viewModel.validarUbicacion())
+        assertEquals("Máximo 40 caracteres", formulario.errores[CampoRegistro.LINEA])
+        viewModel.onLineaChange("py403")
+        assertNull(formulario.errores[CampoRegistro.LINEA])
 
         viewModel.seleccionarCentro(2)
+        viewModel.seleccionarCentro(2)
 
-        assertNull(formulario.trenId)
-        assertNull(formulario.lineaId)
-        assertEquals(3L, viewModel.estado.value.trenes.first().id)
-        assertTrue(viewModel.estado.value.lineas.isEmpty())
+        assertEquals(2L, formulario.centroId)
+        assertEquals("Tren 1", formulario.tren)
+        assertEquals("py403", formulario.linea)
     }
 
     @Test
@@ -211,8 +217,8 @@ class RegistroViewModelTest {
     fun guardar_sinIndicarUrgencia_noGuardaYPideRespuesta() = runTest {
         observar()
         viewModel.seleccionarCentro(1)
-        viewModel.seleccionarTren(1)
-        viewModel.seleccionarLinea(1)
+        viewModel.onTrenChange("Tren 1")
+        viewModel.onLineaChange("Línea 1")
         viewModel.onFotoChange("file:///foto.jpg")
         viewModel.onConteoChange("185")
 
@@ -367,8 +373,8 @@ class RegistroViewModelTest {
         observar()
 
         assertEquals(2L, formulario.centroId)
-        assertEquals(3L, formulario.trenId)
-        assertEquals(1L, formulario.lineaId)
+        assertEquals("Tren 1", formulario.tren)
+        assertEquals("Línea 1", formulario.linea)
         assertTrue(formulario.ubicacionRecordada)
         assertTrue(viewModel.validarUbicacion())
     }
@@ -381,7 +387,7 @@ class RegistroViewModelTest {
         viewModel.seleccionarCentro(1)
 
         assertFalse(formulario.ubicacionRecordada)
-        assertNull(formulario.trenId)
+        assertEquals("Tren 1", formulario.tren)
     }
 
     @Test
@@ -406,7 +412,7 @@ class RegistroViewModelTest {
         viewModel.reiniciar()
 
         assertEquals(Ubicacion(1, 1, 1), memoria.guardada)
-        assertEquals(1L, formulario.lineaId)
+        assertEquals("Línea 1", formulario.linea)
         assertTrue(formulario.ubicacionRecordada)
         assertNull(formulario.muestraGuardadaId)
     }

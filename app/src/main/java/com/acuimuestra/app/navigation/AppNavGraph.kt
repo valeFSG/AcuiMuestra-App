@@ -30,6 +30,7 @@ fun AppNavGraph() {
             InicioScreen(
                 onNuevaMuestra = { nav.navigate(Ruta.Registro.ruta) },
                 onHistorial = { nav.navigate(Ruta.Historial.ruta) },
+                onJornada = { nav.navigate(Ruta.Jornada.ruta) },
                 onAviso = { estado -> nav.navigate(Ruta.Historial.conEstado(estado)) },
                 onCerrarSesion = {
                     nav.navigate(Ruta.Login.ruta) { popUpTo(nav.graph.id) { inclusive = true } }
@@ -49,7 +50,8 @@ fun AppNavGraph() {
                 ConteoScreen(
                     viewModel = entry.registroViewModel(nav),
                     onSiguiente = { nav.navigate(Ruta.Resumen.ruta) },
-                    onVolver = { nav.popBackStack() }
+                    onVolver = { nav.popBackStack() },
+                    onOtraFoto = { nav.popBackStack(Ruta.Fotografia.ruta, inclusive = false) }
                 )
             }
             composable(Ruta.Fotografia.ruta) { entry ->
@@ -63,7 +65,12 @@ fun AppNavGraph() {
                 ResumenScreen(
                     viewModel = entry.registroViewModel(nav),
                     onGuardado = { volverAlInicio() },
-                    onVolver = { nav.popBackStack() }
+                    onVolver = { nav.popBackStack() },
+                    onOtraMuestra = { nav.popBackStack(Ruta.Fotografia.ruta, inclusive = false) },
+                    onSiguienteLinea = { nav.popBackStack(Ruta.NuevaMuestra.ruta, inclusive = false) },
+                    onVerJornada = {
+                        nav.navigate(Ruta.Jornada.ruta) { popUpTo(Ruta.Inicio.ruta) { inclusive = false } }
+                    }
                 )
             }
         }
@@ -79,6 +86,9 @@ fun AppNavGraph() {
                 onExportar = { nav.navigate(Ruta.Exportar.ruta) },
                 onDashboard = { nav.navigate(Ruta.Dashboard.ruta) }
             )
+        }
+        composable(Ruta.Jornada.ruta) {
+            JornadaScreen(onVolver = { nav.popBackStack() })
         }
         composable(Ruta.Dashboard.ruta) {
             DashboardScreen(onVolver = { nav.popBackStack() })

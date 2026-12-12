@@ -12,12 +12,28 @@ enum class AvisoFoto(val texto: String) {
     CERCA("La foto está muy cerca: aléjate para que se vean todos los choritos y la cuadrícula.")
 }
 
-data class Calibre(val promedioMm: Double, val minimoMm: Double, val maximoMm: Double, val enTallaPct: Int, val medidos: Int)
+enum class Rango { CHICO, EN_TALLA, GRANDE }
+
+data class Medicion(val indice: Int, val caja: Caja, val largoMm: Double) {
+    val rango get() = AnalisisFoto.rango(largoMm)
+}
+
+data class Calibre(
+    val promedioMm: Double,
+    val minimoMm: Double,
+    val maximoMm: Double,
+    val enTallaPct: Int,
+    val medidos: Int,
+    val mediciones: List<Medicion> = emptyList(),
+    val distribucion: List<Int> = emptyList()
+)
 
 object AnalisisFoto {
     const val CM_CUADRO = 5.0
     const val TALLA_MIN_MM = 50.0
     const val TALLA_MAX_MM = 60.0
+    private const val LIMITE_PEQUENO_MM = 40.0
+    val RANGOS = listOf("< 40", "40–50", "50–60", "> 60")
     private const val FACTOR_JUNTOS = 1.8f
     private const val SOLAPE_JUNTOS = 0.12f
     private const val MARGEN_BORDE = 0.01f
@@ -52,18 +68,50 @@ object AnalisisFoto {
         return if (distancia < 1.0 || cm <= 0.0) null else distancia / cm
     }
 
-    fun calibre(foto: FotoAnalizada, pixelesPorCm: Double): Calibre? {
-        if (pixelesPorCm <= 0.0) return null
-        val dudosas = sospechosas(foto.cajas).toSet()
-        val largos = foto.cajas.filter { it !in dudosas }.map { max(it.ancho, it.alto) / pixelesPorCm * 10.0 }
-        if (largos.isEmpty()) return null
-        val enTalla = largos.count { it in TALLA_MIN_MM..TALLA_MAX_MM }
+    fun indicesSospechosos(cajas: List<Caja>): Set<Int> {
+        val dudosas = sospechosas(cajas).toSet()
+        return cajas.indices.filter { cajas[it] in dudosas }.toSet()
+    }
+
+    fun rango(largoMm: Double): Rango = when {
+        largoMm < TALLA_MIN_MM -> Rango.CHICO
+        largoMm > TALLA_MAX_MM -> Rango.GRANDE
+        else -> Rango.EN_TALLA
+    }
+
+    fun indiceRango(largoMm: Double): Int = when {
+        largoMm < LIMITE_PEQUENO_MM -> 0
+        largoMm < TALLA_MIN_MM -> 1
+        largoMm <= TALLA_MAX_MM -> 2
+        else -> 3
+    }
+
+    fun mediciones(foto: FotoAnalizada, pixelesPorCm: Double, excluidas: Set<Int>): List<Medicion> {
+        if (pixelesPorCm <= 0.0) return emptyList()
+        return foto.cajas.mapIndexedNotNull { i, caja ->
+            if (i in excluidas) null else Medicion(i, caja, redondear(caja.largoPx / pixelesPorCm * 10.0))
+        }
+    }
+
+    fun calibre(
+        foto: FotoAnalizada,
+        pixelesPorCm: Double,
+        excluidas: Set<Int> = indicesSospechosos(foto.cajas)
+    ): Calibre? = resumir(mediciones(foto, pixelesPorCm, excluidas))
+
+    fun resumir(mediciones: List<Medicion>): Calibre? {
+        if (mediciones.isEmpty()) return null
+        val largos = mediciones.map { it.largoMm }
+        val enTalla = mediciones.count { it.rango == Rango.EN_TALLA }
+        val distribucion = IntArray(RANGOS.size).also { conteo -> largos.forEach { conteo[indiceRango(it)]++ } }
         return Calibre(
             promedioMm = redondear(largos.average()),
             minimoMm = redondear(largos.min()),
             maximoMm = redondear(largos.max()),
             enTallaPct = (enTalla * 100.0 / largos.size).roundToInt(),
-            medidos = largos.size
+            medidos = largos.size,
+            mediciones = mediciones,
+            distribucion = distribucion.toList()
         )
     }
 

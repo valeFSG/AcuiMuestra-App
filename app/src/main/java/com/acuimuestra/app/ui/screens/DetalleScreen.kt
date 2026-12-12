@@ -42,6 +42,9 @@ import com.acuimuestra.app.data.model.codigoMuestra
 import com.acuimuestra.app.ui.comoFechaHora
 import com.acuimuestra.app.ui.densidadTexto
 import com.acuimuestra.app.ui.components.FotoMuestra
+import com.acuimuestra.app.ui.components.FotoCalibrada
+import com.acuimuestra.app.vision.MedicionFoto
+import com.acuimuestra.app.calculo.duracionTexto
 import com.acuimuestra.app.ui.theme.AzulPrincipal
 import com.acuimuestra.app.ui.theme.AzulProfundo
 import com.acuimuestra.app.viewmodel.DetalleUiState
@@ -92,6 +95,12 @@ fun DetalleScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Metricas(muestra)
+                    val fotoCalibre = muestra.fotoUri
+                    if (fotoCalibre != null && !muestra.medicionFoto.isNullOrBlank()) {
+                        Seccion("Calibre de cada chorito") {
+                            FotoCalibrada(fotoCalibre, muestra.medicionFoto, Modifier.fillMaxWidth().height(380.dp))
+                        }
+                    }
 
                     Seccion("Ubicación") {
                         Dato("Centro de cultivo", muestra.centroNombre)
@@ -122,8 +131,17 @@ fun DetalleScreen(
                         )
                         Dato("Operador", muestra.operadorNombre)
                         Dato("Prioridad", if (muestra.urgente) "Urgente" else "Normal")
+                        muestra.duracionSeg?.let { Dato("Tiempo de registro", duracionTexto(it)) }
+                        muestra.pesoEstimadoG?.let { Dato("Peso estimado por calibre", "${it.toInt()} g") }
                         muestra.revisorNombre?.let { Dato("Revisado por", it) }
-                        Dato("Fotografía", if (muestra.fotoUri != null) "Adjunta" else "Sin fotografía")
+                        Dato(
+                            "Fotografía",
+                            when {
+                                muestra.fotosExtra != null -> "${muestra.fotosExtra.lines().size + 1} fotos (se muestra la primera)"
+                                muestra.fotoUri != null -> "Adjunta"
+                                else -> "Sin fotografía"
+                            }
+                        )
                         muestra.conteoMarcado?.let { marcadas ->
                             Dato(
                                 "Conteo asistido",
@@ -278,7 +296,20 @@ private fun Metricas(muestra: MuestraDetalle) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metrica("Calibre", muestra.calibrePromedioMm?.toString() ?: "—", "mm", modifier = Modifier.weight(1f))
-            Metrica("Peso", muestra.pesoGramos?.toString() ?: "—", "g", modifier = Modifier.weight(1f))
+            Metrica("Peso muestra", muestra.pesoGramos?.toString() ?: "—", "g", modifier = Modifier.weight(1f))
+        }
+        val estimacion = MedicionFoto.estimar(muestra.conteo, muestra.pesoGramos ?: muestra.pesoEstimadoG, muestra.pesoTotalKg, muestra.enTallaPct)
+        if (muestra.enTallaPct != null || estimacion != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Metrica("En talla", muestra.enTallaPct?.toString() ?: "—", "%", modifier = Modifier.weight(1f))
+                Metrica("Por kilo", estimacion?.porKg?.toString() ?: "—", "choritos", modifier = Modifier.weight(1f))
+            }
+        }
+        estimacion?.total?.let { total ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Metrica("Total estimado", miles(total), "en ${muestra.pesoTotalKg} kg", modifier = Modifier.weight(1f))
+                Metrica("En talla estimados", estimacion.enTalla?.let { miles(it) } ?: "—", "choritos", modifier = Modifier.weight(1f))
+            }
         }
     }
 }

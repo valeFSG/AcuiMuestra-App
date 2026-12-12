@@ -24,7 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.acuimuestra.app.ui.components.ConteoAsistido
 import com.acuimuestra.app.ui.components.FotoMuestra
+import com.acuimuestra.app.ui.components.LeyendaCalibre
 import com.acuimuestra.app.ui.components.MedirCalibre
+import com.acuimuestra.app.vision.Estimacion
 import com.acuimuestra.app.vision.AnalisisFoto
 import com.acuimuestra.app.viewmodel.CampoRegistro
 import com.acuimuestra.app.viewmodel.RegistroViewModel
@@ -34,7 +36,8 @@ import com.acuimuestra.app.viewmodel.ReglasRegistro
 fun ConteoScreen(
     viewModel: RegistroViewModel,
     onSiguiente: () -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onOtraFoto: () -> Unit = {}
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val f = estado.formulario
@@ -49,7 +52,10 @@ fun ConteoScreen(
             foto = analizada,
             puntos = f.puntosEscala,
             calibre = f.calibreFoto,
-            onPunto = viewModel::agregarPuntoEscala,
+            excluidas = f.excluidas,
+            cuadros = f.cuadrosEscala,
+            onCuadros = viewModel::onCuadrosEscalaChange,
+            onPunto = viewModel::tocarFotoCalibre,
             onLimpiar = viewModel::limpiarEscala,
             onUsar = {
                 viewModel.usarCalibre()
@@ -145,11 +151,12 @@ fun ConteoScreen(
                             AnalisisFoto.avisos(analizada).forEach { aviso ->
                                 Text(aviso.texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             }
-                            f.calibreFoto?.let { c ->
+                            (f.calibreAplicado ?: f.calibreFoto)?.let { c ->
                                 Text(
-                                    "Calibre: ${c.promedioMm} mm promedio (${c.minimoMm}–${c.maximoMm} mm) · ${c.enTallaPct} % en talla",
+                                    "Calibre de ${c.medidos} choritos: ${c.promedioMm} mm promedio (${c.minimoMm}–${c.maximoMm} mm) · ${c.enTallaPct} % en talla",
                                     style = MaterialTheme.typography.bodySmall
                                 )
+                                LeyendaCalibre(c.distribucion)
                             }
                             Text(
                                 "Revisa las marcas en el conteo asistido: agrega los que falten o quita los que sobren.",
@@ -170,6 +177,39 @@ fun ConteoScreen(
                                     modifier = Modifier.weight(1f)
                                 ) { Text("Medir calibre") }
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (foto != null) {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (f.partes.isEmpty()) "¿No cupieron todos en la placa?"
+                        else "Esta muestra tiene ${f.partes.size + 1} fotos",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        if (f.partes.isEmpty()) "Usa el conteo y mide el calibre de esta foto, y después agrega otra foto con el resto. La app suma todo."
+                        else "Fotos anteriores: ${f.conteoPartes} choritos. El conteo y el calibre de abajo ya suman todas las fotos al usar \"Usar\".",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { if (viewModel.agregarOtraFoto()) onOtraFoto() },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Agregar otra foto") }
+                        if (f.partes.isNotEmpty()) {
+                            TextButton(onClick = viewModel::quitarUltimaParte) { Text("Quitar foto anterior") }
                         }
                     }
                 }
@@ -218,12 +258,43 @@ fun ConteoScreen(
             CampoNumero(
                 valor = f.pesoGramos,
                 onCambio = viewModel::onPesoChange,
-                etiqueta = "Peso total (g)",
+                etiqueta = "Peso muestra (g)",
                 error = f.errores[CampoRegistro.PESO],
                 decimal = true,
                 modifier = Modifier.weight(1f)
             )
         }
+
+        Text("Estimación por peso", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Pesa la muestra (por ejemplo 1000 g = 1 kg) y anota el peso total de la cuelga o lote para estimar cuántos choritos hay.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        CampoNumero(
+            valor = f.pesoTotalKg,
+            onCambio = viewModel::onPesoTotalChange,
+            etiqueta = "Peso total a estimar (kg)",
+            error = f.errores[CampoRegistro.PESO_TOTAL],
+            decimal = true
+        )
+        f.pesoEstimadoG?.let { peso ->
+            val ajuste = f.ajustePeso
+            Text(
+                "Peso estimado por calibre: ${miles(peso.toInt())} g" +
+                    (ajuste?.let { " (error de ±${it.errorPct} %, aprendido de ${it.muestras} muestras pesadas)" } ?: ""),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (f.ajustePeso == null && f.pesoGramos.isBlank()) {
+            Text(
+                "Para que la app estime el peso sin balanza, pesa al menos 5 muestras de este centro con foto y calibre medido.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        f.estimacion?.let { e -> TarjetaEstimacion(e, f.calibreAplicado?.enTallaPct) }
 
         Button(
             onClick = { if (viewModel.validarConteo()) onSiguiente() },
@@ -259,3 +330,31 @@ private fun CampoNumero(
         modifier = modifier
     )
 }
+@Composable
+fun TarjetaEstimacion(e: Estimacion, enTallaPct: Int?) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("${e.porKg} choritos por kg", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            e.total?.let {
+                Text("Total estimado: ${miles(it)} choritos", style = MaterialTheme.typography.bodyMedium)
+            }
+            when {
+                e.enTalla != null -> Text(
+                    "En talla (50–60 mm): ${miles(e.enTalla)} choritos · $enTallaPct %",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                e.total != null -> Text(
+                    "Mide el calibre en la foto para estimar cuántos están en talla.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+fun miles(valor: Int): String = String.format(java.util.Locale.US, "%,d", valor).replace(',', '.')

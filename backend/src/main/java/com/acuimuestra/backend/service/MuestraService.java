@@ -187,6 +187,13 @@ public class MuestraService {
         m.setPesoGramos(req.pesoGramos());
         m.setFotoNombre(vacioANull(req.fotoNombre()));
         m.setUrgente(Boolean.TRUE.equals(req.urgente()));
+        m.setCalibreMinMm(req.calibreMinMm());
+        m.setCalibreMaxMm(req.calibreMaxMm());
+        m.setEnTallaPct(req.enTallaPct());
+        m.setPesoTotalKg(req.pesoTotalKg());
+        m.setMedicionFoto(vacioANull(req.medicionFoto()));
+        m.setDuracionSeg(req.duracionSeg());
+        m.setPesoEstimadoG(req.pesoEstimadoG());
         if (req.latitud() != null && req.longitud() != null) {
             m.setUbicacionGps(req.latitud(), req.longitud(), req.precisionGpsM());
         }

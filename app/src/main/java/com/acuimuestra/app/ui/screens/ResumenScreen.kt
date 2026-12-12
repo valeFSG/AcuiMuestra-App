@@ -23,14 +23,17 @@ import com.acuimuestra.app.viewmodel.RegistroViewModel
 fun ResumenScreen(
     viewModel: RegistroViewModel,
     onGuardado: () -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onOtraMuestra: () -> Unit = {},
+    onSiguienteLinea: () -> Unit = {},
+    onVerJornada: () -> Unit = {}
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val f = estado.formulario
 
     val centro = estado.centros.find { it.id == f.centroId }?.nombre ?: "—"
-    val tren = estado.trenes.find { it.id == f.trenId }?.nombre ?: "—"
-    val linea = estado.lineas.find { it.id == f.lineaId }?.nombre ?: "—"
+    val tren = f.tren.trim().ifBlank { "—" }
+    val linea = f.linea.trim().ifBlank { "—" }
 
     Column(
         Modifier
@@ -72,8 +75,22 @@ fun ResumenScreen(
                 FilaResumen("Densidad", densidadTexto(f.conteo.trim().toIntOrNull(), f.tramoCm.trim().toIntOrNull()))
                 f.conteoMarcado?.let { FilaResumen("Conteo asistido", "$it marcas sobre la foto") }
                 if (f.calibrePromedioMm.isNotBlank()) FilaResumen("Calibre promedio", "${f.calibrePromedioMm.trim()} mm")
-                if (f.pesoGramos.isNotBlank()) FilaResumen("Peso", "${f.pesoGramos.trim()} g")
-                FilaResumen("Fotografía", if (f.fotoUri != null) "Adjunta" else "Sin fotografía")
+                f.calibreAplicado?.let { FilaResumen("Calibre medido", "${it.medidos} choritos · ${it.enTallaPct} % en talla") }
+                if (f.pesoGramos.isNotBlank()) FilaResumen("Peso muestra", "${f.pesoGramos.trim()} g")
+                f.estimacion?.let { e ->
+                    FilaResumen("Choritos por kg", "${e.porKg}")
+                    e.total?.let { FilaResumen("Total estimado", "${miles(it)} en ${f.pesoTotalKg.trim()} kg") }
+                    e.enTalla?.let { FilaResumen("En talla estimados", miles(it)) }
+                }
+                f.pesoEstimadoG?.let { FilaResumen("Peso estimado por calibre", "${miles(it.toInt())} g") }
+                FilaResumen(
+                    "Fotografía",
+                    when {
+                        f.partes.isNotEmpty() -> "${f.partes.size + 1} fotos"
+                        f.fotoUri != null -> "Adjunta"
+                        else -> "Sin fotografía"
+                    }
+                )
                 FilaResumen("Observaciones", f.observaciones.trim().ifBlank { "Sin observaciones" })
             }
         }
@@ -123,7 +140,7 @@ fun ResumenScreen(
     f.muestraGuardadaId?.let { id ->
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Muestra #$id guardada") },
+            title = { Text("Muestra #$id guardada · ${f.muestrasEnLinea} de ${f.metaPorLinea} en ${f.linea.trim()}") },
             text = {
                 Text(
                     "Fecha y hora: ${f.fechaGuardada?.comoFechaHora() ?: "—"}" +
@@ -133,10 +150,26 @@ fun ResumenScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.reiniciar()
-                    onGuardado()
-                }) { Text("Volver al inicio") }
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    val siguiente = com.acuimuestra.app.calculo.NombreLinea.siguiente(f.linea)
+                    if (f.lineaCompleta) {
+                        Button(onClick = { viewModel.siguienteMuestra(otraLinea = true); onSiguienteLinea() }) {
+                            Text("Pasar a la línea $siguiente")
+                        }
+                        TextButton(onClick = { viewModel.siguienteMuestra(otraLinea = false); onOtraMuestra() }) {
+                            Text("Otra muestra en ${f.linea.trim()}")
+                        }
+                    } else {
+                        Button(onClick = { viewModel.siguienteMuestra(otraLinea = false); onOtraMuestra() }) {
+                            Text("Siguiente muestra en ${f.linea.trim()}")
+                        }
+                        TextButton(onClick = { viewModel.siguienteMuestra(otraLinea = true); onSiguienteLinea() }) {
+                            Text("Pasar a la línea $siguiente")
+                        }
+                    }
+                    TextButton(onClick = { viewModel.reiniciar(); onVerJornada() }) { Text("Terminar y ver la jornada") }
+                    TextButton(onClick = { viewModel.reiniciar(); onGuardado() }) { Text("Volver al inicio") }
+                }
             }
         )
     }

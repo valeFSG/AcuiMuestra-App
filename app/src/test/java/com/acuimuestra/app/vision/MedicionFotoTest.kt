@@ -1,0 +1,66 @@
+package com.acuimuestra.app.vision
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MedicionFotoTest {
+
+    private val foto = FotoAnalizada(1000, 500, listOf(Caja(100f, 50f, 350f, 150f), Caja(500f, 200f, 900f, 300f)))
+
+    @Test
+    fun codificarYDecodificar_conservaCajasYLargos() {
+        val medidas = AnalisisFoto.mediciones(foto, 50.0, emptySet())
+        val texto = MedicionFoto.codificar(foto, medidas)!!
+        val leidas = MedicionFoto.decodificar(texto)
+        assertEquals(2, leidas.size)
+        assertEquals(0.1f, leidas[0].x1, 0.0001f)
+        assertEquals(0.3f, leidas[0].y2, 0.0001f)
+        assertEquals(50.0, leidas[0].largoMm, 0.0)
+        assertEquals(Rango.EN_TALLA, leidas[0].rango)
+        assertEquals(80.0, leidas[1].largoMm, 0.0)
+        assertEquals(Rango.GRANDE, leidas[1].rango)
+        assertEquals(listOf(0, 0, 1, 1), MedicionFoto.distribucion(leidas))
+    }
+
+    @Test
+    fun codificar_sinMedicionesEsNulo_yTextoMaloSeIgnora() {
+        assertNull(MedicionFoto.codificar(foto, emptyList()))
+        assertTrue(MedicionFoto.decodificar(null).isEmpty())
+        assertTrue(MedicionFoto.decodificar("  ").isEmpty())
+        assertEquals(1, MedicionFoto.decodificar("0.1,0.1,0.2,0.2,30.0;malo;1,2").size)
+    }
+
+    @Test
+    fun mediciones_respetaExcluidasYRangos() {
+        assertEquals(1, AnalisisFoto.mediciones(foto, 50.0, setOf(0)).size)
+        assertTrue(AnalisisFoto.mediciones(foto, 0.0, emptySet()).isEmpty())
+        assertEquals(Rango.CHICO, AnalisisFoto.rango(49.9))
+        assertEquals(0, AnalisisFoto.indiceRango(39.9))
+        assertEquals(3, AnalisisFoto.indiceRango(60.1))
+        assertNull(AnalisisFoto.resumir(emptyList()))
+    }
+
+    @Test
+    fun estimar_porKiloTotalYEnTalla() {
+        val e = MedicionFoto.estimar(52, 1000.0, 300.0, 40)!!
+        assertEquals(52, e.porKg)
+        assertEquals(15_600, e.total)
+        assertEquals(6_240, e.enTalla)
+        assertEquals(104, MedicionFoto.estimar(52, 500.0, null, 40)!!.porKg)
+        assertNull(MedicionFoto.estimar(52, 1000.0, 300.0, null)!!.enTalla)
+        assertNull(MedicionFoto.estimar(null, 1000.0, 1.0, 1))
+        assertNull(MedicionFoto.estimar(10, 0.0, 1.0, 1))
+    }
+
+    @Test
+    fun codificar_conEje_loConserva() {
+        val conEje = FotoAnalizada(1000, 500, listOf(Caja(100f, 50f, 350f, 150f, eje = Eje(110f, 60f, 340f, 140f))))
+        val leidas = MedicionFoto.decodificar(MedicionFoto.codificar(conEje, AnalisisFoto.mediciones(conEje, 50.0, emptySet())))
+        val e = leidas.single().eje!!
+        assertEquals(0.11f, e.ax, 0.0001f)
+        assertEquals(0.28f, e.by, 0.0001f)
+        assertEquals(48.7, leidas.single().largoMm, 0.05)
+    }
+}

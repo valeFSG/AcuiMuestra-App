@@ -114,4 +114,11 @@ class MuestraRepositoryTest {
 
         assertEquals(4, repositorio.contarPorEstado(EstadoRevision.OBSERVADO, 1).first())
     }
+
+    @Test
+    fun datosPeso_consultaLasMuestrasPesadasDelCentro() = runTest {
+        val dato = com.acuimuestra.app.data.model.DatoPeso(1000.0, "0.1,0.1,0.2,0.2,50.0", 40)
+        coEvery { dao.datosPeso(3, 40) } returns listOf(dato)
+        assertEquals(listOf(dato), repositorio.datosPeso(3))
+    }
 }

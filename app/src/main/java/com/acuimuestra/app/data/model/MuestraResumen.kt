@@ -15,5 +15,11 @@ data class MuestraResumen(
     val uuid: String = "",
     val analisisIa: String? = null,
     val latitud: Double? = null,
-    val longitud: Double? = null
+    val longitud: Double? = null,
+    val calibrePromedioMm: Double? = null,
+    val enTallaPct: Int? = null,
+    val pesoGramos: Double? = null,
+    val pesoTotalKg: Double? = null,
+    val duracionSeg: Int? = null,
+    val pesoEstimadoG: Double? = null
 )

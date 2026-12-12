@@ -48,6 +48,28 @@ fun FotografiaScreen(
         }
         LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
 
+        if (f.linea.isNotBlank()) {
+            Text(
+                "${f.tren.trim()} · ${f.linea.trim()} · muestra ${f.numeroEnLinea} de ${f.metaPorLinea}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (f.partes.isNotEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Foto ${f.partes.size + 1} de esta muestra. Las fotos anteriores suman ${f.conteoPartes} choritos; " +
+                        "pon en la placa los que faltan, sin repetir ninguno.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(14.dp)
+                )
+            }
+        }
+
         SelectorFoto(
             fotoUri = f.fotoUri,
             onFotoChange = viewModel::onFotoChange,

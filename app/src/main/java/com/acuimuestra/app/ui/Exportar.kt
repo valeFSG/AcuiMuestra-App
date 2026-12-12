@@ -14,7 +14,7 @@ import java.io.File
 object ExportadorCsv {
     private val encabezado = listOf("codigo", "fecha_hora", "centro", "tren", "linea", "operador", "conteo", "tramo_cm", "densidad_ind_m", "estado",
         "ia_choritos", "ia_cholgas", "ia_porcentaje_cholga", "ia_confianza", "ia_analizado_por", "ia_fecha", "ia_modelo",
-        "latitud", "longitud"
+        "latitud", "longitud", "calibre_mm", "en_talla_pct", "peso_muestra_g", "peso_estimado_g", "peso_total_kg", "duracion_s"
     )
 
     fun generar(muestras: List<MuestraResumen>): String = buildString {
@@ -30,7 +30,11 @@ object ExportadorCsv {
                 ia?.confianza ?: "", ia?.analizadoPor ?: "",
                 ia?.fecha?.takeIf { it > 0 }?.comoFechaHora() ?: "", ia?.modelo ?: "",
                 m.latitud?.let { String.format(Locale.forLanguageTag("es-CL"), "%.6f", it) } ?: "",
-                m.longitud?.let { String.format(Locale.forLanguageTag("es-CL"), "%.6f", it) } ?: ""
+                m.longitud?.let { String.format(Locale.forLanguageTag("es-CL"), "%.6f", it) } ?: "",
+                m.calibrePromedioMm?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: "",
+                m.enTallaPct ?: "", m.pesoGramos?.toInt() ?: "", m.pesoEstimadoG?.toInt() ?: "",
+                m.pesoTotalKg?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: "",
+                m.duracionSeg ?: ""
             )
             appendLine(fila.joinToString(";") { escapar(it.toString()) })
         }
