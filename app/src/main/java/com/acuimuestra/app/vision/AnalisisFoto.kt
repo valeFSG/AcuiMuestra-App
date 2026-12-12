@@ -43,7 +43,7 @@ object AnalisisFoto {
         val cajas = foto.cajas
         if (cajas.isEmpty()) return listOf(AvisoFoto.SIN_CHORITOS)
         val avisos = mutableListOf<AvisoFoto>()
-        if (sospechosas(cajas).isNotEmpty() || haySolape(cajas)) avisos += AvisoFoto.JUNTOS
+        if (sospechosas(cajas).isNotEmpty() || haySolape(cajas) || cajas.any { it.grupo > 1 }) avisos += AvisoFoto.JUNTOS
         val mx = foto.ancho * MARGEN_BORDE
         val my = foto.alto * MARGEN_BORDE
         if (cajas.any { it.x1 <= mx || it.y1 <= my || it.x2 >= foto.ancho - mx || it.y2 >= foto.alto - my }) {
@@ -70,7 +70,7 @@ object AnalisisFoto {
 
     fun indicesSospechosos(cajas: List<Caja>): Set<Int> {
         val dudosas = sospechosas(cajas).toSet()
-        return cajas.indices.filter { cajas[it] in dudosas }.toSet()
+        return cajas.indices.filter { cajas[it] in dudosas || cajas[it].grupo > 1 }.toSet()
     }
 
     fun rango(largoMm: Double): Rango = when {

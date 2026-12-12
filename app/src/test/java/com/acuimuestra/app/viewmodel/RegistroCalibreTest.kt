@@ -219,15 +219,20 @@ class RegistroCalibreTest {
     }
 
     @Test
-    fun escalaDeVariosCuadros_cambiaLaMedida() = runTest {
+    fun distanciaElegida_cambiaLaMedida() = runTest {
         observar()
         conEscala()
-        viewModel.onCuadrosEscalaChange(2)
-        assertEquals(2, formulario.cuadrosEscala)
+        viewModel.onCmEscalaChange(10.0)
+        assertEquals(10.0, formulario.cmEscala, 0.0)
         assertEquals(100.0, formulario.calibreFoto!!.mediciones.first().largoMm, 0.0)
-        viewModel.onCuadrosEscalaChange(9)
-        assertEquals(RegistroViewModel.MAX_CUADROS_ESCALA, formulario.cuadrosEscala)
+        viewModel.onCmEscalaChange(500.0)
+        assertEquals(RegistroViewModel.MAX_CM_ESCALA, formulario.cmEscala, 0.0)
+        viewModel.onCmEscalaChange(0.0)
+        assertEquals(RegistroViewModel.MIN_CM_ESCALA, formulario.cmEscala, 0.0)
+        viewModel.onCmEscalaChange(5.0)
         viewModel.tocarFotoCalibre(0.2f, 0.45f)
         assertEquals(3, formulario.calibreFoto!!.medidos)
+        viewModel.limpiarEscala()
+        assertNull(formulario.calibreFoto)
     }
 }

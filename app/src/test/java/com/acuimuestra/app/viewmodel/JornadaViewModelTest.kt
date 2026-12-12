@@ -41,6 +41,8 @@ class JornadaViewModelTest {
             filtros += filtro
             flowOf(if (filtro.desde == JornadaViewModel.inicioDelDia(ahora, zona)) listOf(Datos.resumen(2), Datos.resumen(1)) else emptyList())
         }
+        every { repositorio.detalle(1) } returns flowOf(Datos.detalle().copy(id = 1))
+        every { repositorio.detalle(2) } returns flowOf(null)
         return JornadaViewModel(repositorio, usuarios, { ahora }, zona)
     }
 
@@ -72,6 +74,8 @@ class JornadaViewModelTest {
 
         vm.diaSiguiente()
         assertTrue(vm.estado.value.esHoy)
+
+        assertEquals(listOf(1L), vm.detalles().map { it.id })
 
         sesion.value = Datos.supervisor
         assertNull(filtros.last().operadorId)

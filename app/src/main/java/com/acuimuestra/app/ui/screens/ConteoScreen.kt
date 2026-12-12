@@ -53,8 +53,8 @@ fun ConteoScreen(
             puntos = f.puntosEscala,
             calibre = f.calibreFoto,
             excluidas = f.excluidas,
-            cuadros = f.cuadrosEscala,
-            onCuadros = viewModel::onCuadrosEscalaChange,
+            cm = f.cmEscala,
+            onCm = viewModel::onCmEscalaChange,
             onPunto = viewModel::tocarFotoCalibre,
             onLimpiar = viewModel::limpiarEscala,
             onUsar = {

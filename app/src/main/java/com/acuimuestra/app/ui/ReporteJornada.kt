@@ -2,6 +2,7 @@ package com.acuimuestra.app.ui
 
 import android.content.Context
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.TextPaint
@@ -9,7 +10,10 @@ import android.text.TextUtils
 import com.acuimuestra.app.calculo.Jornada
 import com.acuimuestra.app.calculo.ResumenJornada
 import com.acuimuestra.app.calculo.duracionTexto
+import com.acuimuestra.app.data.model.MuestraDetalle
 import com.acuimuestra.app.data.model.MuestraResumen
+import com.acuimuestra.app.vision.AnalisisFoto
+import com.acuimuestra.app.vision.MedicionFoto
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -20,6 +24,7 @@ object ReporteJornada {
     private const val ALTO = 842
     private const val MARGEN = 36f
     private const val FILA = 18f
+    private const val ALTO_FOTO = 520f
     private val AZUL = 0xFF0277BD.toInt()
     private val AZUL_PROFUNDO = 0xFF01344F.toInt()
     private val TEXTO = 0xFF1B1F23.toInt()
@@ -42,7 +47,30 @@ object ReporteJornada {
     private fun decimal(v: Double) = String.format(local, "%.1f", v)
     private fun hora(m: Long) = SimpleDateFormat("HH:mm", local).format(Date(m))
 
-    fun generar(context: Context, dia: Long, muestras: List<MuestraResumen>): File {
+    fun datosMuestra(m: MuestraDetalle): List<Pair<String, String>> {
+        val medidas = MedicionFoto.decodificar(m.medicionFoto)
+        val peso = m.pesoGramos?.let { "${it.toInt()} g" } ?: m.pesoEstimadoG?.let { "${it.toInt()} g (estimado por calibre)" }
+        val porKg = (m.pesoGramos ?: m.pesoEstimadoG)?.takeIf { it > 0 && m.conteo > 0 }?.let { Math.round(m.conteo / (it / 1000.0)) }
+        return listOfNotNull(
+            "Conteo" to "${m.conteo} choritos",
+            m.calibrePromedioMm?.let { c ->
+                "Calibre" to "${decimal(c)} mm" +
+                    if (m.calibreMinMm != null && m.calibreMaxMm != null) " (${decimal(m.calibreMinMm)}–${decimal(m.calibreMaxMm)} mm)" else ""
+            },
+            m.enTallaPct?.let { "En talla (50–60 mm)" to "$it %" },
+            medidas.takeIf { it.isNotEmpty() }?.let { lista ->
+                "Por rango (mm)" to AnalisisFoto.RANGOS.zip(MedicionFoto.distribucion(lista)).joinToString(" · ") { (r, n) -> "$r: $n" }
+            },
+            peso?.let { "Peso" to it },
+            porKg?.let { "Choritos por kg" to "$it" },
+            m.duracionSeg?.let { "Tiempo de registro" to duracionTexto(it) },
+            "Operador" to m.operadorNombre,
+            "Estado" to m.estado.etiqueta() + if (m.urgente) " · urgente" else "",
+            m.observaciones.takeIf { it.isNotBlank() }?.let { "Observaciones" to it }
+        )
+    }
+
+    fun generar(context: Context, dia: Long, muestras: List<MuestraResumen>, detalles: List<MuestraDetalle> = emptyList()): File {
         val r = Jornada.resumir(muestras)
         val documento = PdfDocument()
         var numero = 1
@@ -128,6 +156,38 @@ object ReporteJornada {
             }
         )
         lienzo.drawText("Generado el ${System.currentTimeMillis().comoFechaHora()} con AcuiMuestra", MARGEN, ALTO - 18f, sub)
+
+        val etiqueta = pincel(9.5f, GRIS)
+        val valor = pincel(10f, TEXTO)
+        val orden = detalles.sortedBy { it.fechaHora }
+        orden.forEachIndexed { i, m ->
+            nuevaPagina()
+            lienzo.drawText("Muestra ${i + 1} de ${orden.size} · ${hora(m.fechaHora)}", MARGEN, y + 18f, titulo)
+            lienzo.drawText("${m.centroNombre} · ${m.trenNombre} · ${m.lineaNombre}", MARGEN, y + 36f, sub)
+            y += 50f
+            val foto = ReporteMuestra.cargarFoto(context, m.fotoUri)
+            if (foto != null) {
+                val escala = minOf(ancho / foto.width, ALTO_FOTO / foto.height)
+                val w = foto.width * escala
+                val h = foto.height * escala
+                val izquierda = MARGEN + (ancho - w) / 2
+                lienzo.drawRect(MARGEN, y, MARGEN + ancho, y + h, Paint().apply { color = FONDO })
+                lienzo.drawBitmap(foto, null, RectF(izquierda, y, izquierda + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG))
+                foto.recycle()
+                ReporteMuestra.dibujarCalibres(lienzo, RectF(izquierda, y, izquierda + w, y + h), MedicionFoto.decodificar(m.medicionFoto))
+                y += h + 16f
+            } else {
+                lienzo.drawText("Sin fotografía", MARGEN, y + 12f, sub)
+                y += 26f
+            }
+            datosMuestra(m).forEach { (e, v) ->
+                if (y + FILA > ALTO - MARGEN) return@forEach
+                lienzo.drawText(e, MARGEN, y + 12f, etiqueta)
+                val corto = TextUtils.ellipsize(v, valor, ancho - 140f, TextUtils.TruncateAt.END).toString()
+                lienzo.drawText(corto, MARGEN + 140f, y + 12f, valor)
+                y += FILA
+            }
+        }
         documento.finishPage(pagina)
 
         val carpeta = File(context.cacheDir, "exportes").apply { mkdirs() }

@@ -67,7 +67,7 @@ data class FormularioRegistro(
     val puntosEscala: List<Marca> = emptyList(),
     val calibreFoto: Calibre? = null,
     val excluidas: Set<Int> = emptySet(),
-    val cuadrosEscala: Int = 1,
+    val cmEscala: Double = AnalisisFoto.CM_CUADRO,
     val calibreAplicado: Calibre? = null,
     val urgente: Boolean? = null,
     val partes: List<ParteFoto> = emptyList(),
@@ -279,7 +279,7 @@ class RegistroViewModel(
                     detectando = false,
                     fotoAnalizada = resultado,
                     marcas = if (actual.marcas.isEmpty() && resultado != null) marcasDe(resultado) else actual.marcas,
-                    calibreFoto = null,
+                    calibreFoto = resultado?.let { calcularCalibre(it, emptyList(), AnalisisFoto.indicesSospechosos(it.cajas), actual.cmEscala) },
                     puntosEscala = emptyList(),
                     excluidas = resultado?.let { AnalisisFoto.indicesSospechosos(it.cajas) } ?: emptySet(),
                     calibreAplicado = AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones })
@@ -288,8 +288,13 @@ class RegistroViewModel(
         }
     }
 
-    private fun marcasDe(foto: FotoAnalizada) =
-        foto.cajas.map { Marca(it.centroX / foto.ancho, it.centroY / foto.alto) }
+    private fun marcasDe(foto: FotoAnalizada) = foto.cajas.flatMap { c ->
+        (0 until c.grupo).map { k ->
+            val t = (k + 1f) / (c.grupo + 1f)
+            if (c.grupo == 1) Marca(c.centroX / foto.ancho, c.centroY / foto.alto)
+            else Marca((c.x1 + c.ancho * t) / foto.ancho, (c.y1 + c.alto * t) / foto.alto)
+        }
+    }
 
     fun usarConteoDetector() {
         val foto = formulario.value.fotoAnalizada ?: return
@@ -302,14 +307,15 @@ class RegistroViewModel(
         val punto = Marca(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
         formulario.update { actual ->
             val puntos = if (actual.puntosEscala.size >= 2) listOf(punto) else actual.puntosEscala + punto
-            actual.copy(puntosEscala = puntos, calibreFoto = calcularCalibre(actual.fotoAnalizada, puntos, actual.excluidas, actual.cuadrosEscala))
+            actual.copy(puntosEscala = puntos, calibreFoto = calcularCalibre(actual.fotoAnalizada, puntos, actual.excluidas, actual.cmEscala))
         }
     }
 
     fun tocarFotoCalibre(x: Float, y: Float) {
         val actual = formulario.value
         val foto = actual.fotoAnalizada
-        val indice = if (foto == null || actual.puntosEscala.size < 2) null else choritoEn(foto, x * foto.ancho, y * foto.alto)
+        val conEscala = actual.puntosEscala.size >= 2 || (actual.puntosEscala.isEmpty() && foto?.pxPorCmReferencia != null)
+        val indice = if (foto == null || !conEscala) null else choritoEn(foto, x * foto.ancho, y * foto.alto)
         if (indice == null) agregarPuntoEscala(x, y) else alternarChorito(indice)
     }
 
@@ -317,7 +323,7 @@ class RegistroViewModel(
         val foto = actual.fotoAnalizada ?: return@update actual
         if (indice !in foto.cajas.indices) return@update actual
         val excluidas = if (indice in actual.excluidas) actual.excluidas - indice else actual.excluidas + indice
-        actual.copy(excluidas = excluidas, calibreFoto = calcularCalibre(foto, actual.puntosEscala, excluidas, actual.cuadrosEscala))
+        actual.copy(excluidas = excluidas, calibreFoto = calcularCalibre(foto, actual.puntosEscala, excluidas, actual.cmEscala))
     }
 
     private fun choritoEn(foto: FotoAnalizada, px: Float, py: Float): Int? =
@@ -325,12 +331,14 @@ class RegistroViewModel(
             .filter { i -> foto.cajas[i].let { px in it.x1..it.x2 && py in it.y1..it.y2 } }
             .minByOrNull { foto.cajas[it].area }
 
-    fun onCuadrosEscalaChange(cuadros: Int) = formulario.update { actual ->
-        val n = cuadros.coerceIn(1, MAX_CUADROS_ESCALA)
-        actual.copy(cuadrosEscala = n, calibreFoto = calcularCalibre(actual.fotoAnalizada, actual.puntosEscala, actual.excluidas, n))
+    fun onCmEscalaChange(cm: Double) = formulario.update { actual ->
+        val valor = cm.coerceIn(MIN_CM_ESCALA, MAX_CM_ESCALA)
+        actual.copy(cmEscala = valor, calibreFoto = calcularCalibre(actual.fotoAnalizada, actual.puntosEscala, actual.excluidas, valor))
     }
 
-    fun limpiarEscala() = formulario.update { it.copy(puntosEscala = emptyList(), calibreFoto = null) }
+    fun limpiarEscala() = formulario.update {
+        it.copy(puntosEscala = emptyList(), calibreFoto = calcularCalibre(it.fotoAnalizada, emptyList(), it.excluidas, it.cmEscala))
+    }
 
     fun usarCalibre() {
         val f = formulario.value
@@ -340,12 +348,16 @@ class RegistroViewModel(
         onCalibreChange(calibre.promedioMm.toString())
     }
 
-    private fun calcularCalibre(foto: FotoAnalizada?, puntos: List<Marca>, excluidas: Set<Int>, cuadros: Int): Calibre? {
-        if (foto == null || puntos.size < 2) return null
-        val (a, b) = puntos
-        val escala = AnalisisFoto.pixelesPorCm(
-            a.x * foto.ancho, a.y * foto.alto, b.x * foto.ancho, b.y * foto.alto, cuadros * AnalisisFoto.CM_CUADRO
-        ) ?: return null
+    private fun calcularCalibre(foto: FotoAnalizada?, puntos: List<Marca>, excluidas: Set<Int>, cm: Double): Calibre? {
+        if (foto == null) return null
+        val escala = when {
+            puntos.size >= 2 -> {
+                val (a, b) = puntos
+                AnalisisFoto.pixelesPorCm(a.x * foto.ancho, a.y * foto.alto, b.x * foto.ancho, b.y * foto.alto, cm)
+            }
+            puntos.isEmpty() -> foto.pxPorCmReferencia
+            else -> null
+        } ?: return null
         return AnalisisFoto.calibre(foto, escala, excluidas)
     }
 
@@ -502,7 +514,7 @@ class RegistroViewModel(
             tramoCm = f.tramoCm,
             pesoGramos = f.pesoGramos,
             pesoTotalKg = f.pesoTotalKg,
-            cuadrosEscala = f.cuadrosEscala,
+            cmEscala = f.cmEscala,
             metaPorLinea = f.metaPorLinea,
             muestrasEnLinea = f.muestrasEnLinea,
             lineaContada = f.lineaContada,
@@ -531,7 +543,8 @@ class RegistroViewModel(
     }
 
     companion object {
-        const val MAX_CUADROS_ESCALA = 4
+        const val MIN_CM_ESCALA = 0.5
+        const val MAX_CM_ESCALA = 100.0
         val Factory = viewModelFactory {
             initializer {
                 val contenedor = contenedor()

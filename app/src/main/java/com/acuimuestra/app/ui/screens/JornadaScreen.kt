@@ -121,7 +121,10 @@ fun JornadaScreen(onVolver: () -> Unit, viewModel: JornadaViewModel = viewModel(
                 onClick = {
                     generando = true
                     alcance.launch {
-                        runCatching { withContext(Dispatchers.IO) { ReporteJornada.generar(context, estado.dia, estado.muestras) } }
+                        runCatching {
+                            val detalles = viewModel.detalles()
+                            withContext(Dispatchers.IO) { ReporteJornada.generar(context, estado.dia, estado.muestras, detalles) }
+                        }
                             .onSuccess { compartirReporte(context, it) }
                         generando = false
                     }
@@ -131,7 +134,7 @@ fun JornadaScreen(onVolver: () -> Unit, viewModel: JornadaViewModel = viewModel(
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
                 if (generando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Descargar PDF de la jornada", fontWeight = FontWeight.SemiBold)
+                else Text("Descargar PDF de la jornada (con fotos)", fontWeight = FontWeight.SemiBold)
             }
             OutlinedButton(
                 onClick = { compartirCsv(context, ExportadorCsv.generar(estado.muestras)) },

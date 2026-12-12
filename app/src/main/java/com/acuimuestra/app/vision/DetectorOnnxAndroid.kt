@@ -32,7 +32,11 @@ class DetectorOnnxAndroid(private val context: Context) : DetectorChoritosLocal 
             val cajas = Yolo.decodificar(salida, candidatos, m, foto.width, foto.height)
             val completa = IntArray(foto.width * foto.height)
             foto.getPixels(completa, 0, foto.width, 0, 0, foto.width, foto.height)
-            FotoAnalizada(foto.width, foto.height, EjeChorito.medirTodas(completa, foto.width, foto.height, cajas))
+            val segmentacion = SegmentacionOscura.analizar(completa, foto.width, foto.height)
+            val unidas = SegmentacionOscura.unir(segmentacion, cajas)
+            val medidas = EjeChorito.medirTodas(completa, foto.width, foto.height, unidas.filter { it.eje == null }).iterator()
+            val finales = unidas.map { c -> if (c.eje == null) medidas.next() else c }
+            FotoAnalizada(foto.width, foto.height, finales, segmentacion.pxPorCmReferencia, segmentacion.referencia)
         }.getOrNull()
     }
 

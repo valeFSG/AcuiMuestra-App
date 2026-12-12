@@ -1,6 +1,9 @@
 package com.acuimuestra.app.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,10 +19,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +35,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,10 +51,20 @@ import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
+import kotlin.math.abs
 
 private val ColorCaja = Color(0xFFB06CFF)
 private val ColorEscala = Color(0xFFFFD54F)
 private val ColorDudosa = Color(0xFFFF8A65)
+private val ColorReferencia = Color(0xFF4FC3F7)
+
+private val OPCIONES_DISTANCIA = listOf(
+    "4 cm (cuadrado)" to 4.0,
+    "5 cm" to 5.0,
+    "10 cm" to 10.0,
+    "20 cm" to 20.0,
+    "Tarjeta 8,56 cm" to 8.56
+)
 
 @Composable
 fun MedirCalibre(
@@ -54,8 +73,8 @@ fun MedirCalibre(
     puntos: List<Marca>,
     calibre: Calibre?,
     excluidas: Set<Int>,
-    cuadros: Int,
-    onCuadros: (Int) -> Unit,
+    cm: Double,
+    onCm: (Double) -> Unit,
     onPunto: (Float, Float) -> Unit,
     onLimpiar: () -> Unit,
     onUsar: () -> Unit,
@@ -85,46 +104,78 @@ fun MedirCalibre(
                     }
                 }
 
+                val automatica = puntos.isEmpty() && foto.pxPorCmReferencia != null
                 Text(
-                    when (puntos.size) {
-                        0 -> "Toca una línea de la cuadrícula y luego la línea paralela que está a ${cuadros * 5} cm. Pellizca para ampliar."
-                        1 -> "Ahora toca la línea paralela que está a ${cuadros * 5} cm de la primera."
+                    when {
+                        automatica -> calibre?.let {
+                            "Escala automática con el cuadrado de 4 cm. ${it.medidos} medidos · Mín ${it.minimoMm} · Máx ${it.maximoMm} mm · " +
+                                "${it.enTallaPct} % en talla. Toca un chorito para quitarlo o devolverlo."
+                        } ?: "Escala automática con el cuadrado de 4 cm."
+                        puntos.isEmpty() -> "Toca los dos extremos de algo cuyo largo conozcas: una regla, el cuadrado de 4 cm, " +
+                            "dos líneas de la placa o una tarjeta. No toques un chorito. Pellizca para ampliar."
+                        puntos.size == 1 -> "Ahora toca el otro extremo."
                         else -> calibre?.let {
                             "${it.medidos} medidos · Mín ${it.minimoMm} · Máx ${it.maximoMm} mm · ${it.enTallaPct} % en talla 50–60 mm. " +
-                                "Toca un chorito para quitarlo o devolverlo; toca fuera para repetir la escala."
-                        } ?: "No se pudo calcular: toca dos líneas separadas ${cuadros * 5} cm."
+                                "Toca un chorito para quitarlo o devolverlo; toca fuera para marcar de nuevo."
+                        } ?: "No se pudo calcular: marca dos puntos más separados."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
                 )
 
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Entre toques:", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f))
-                    (1..4).forEach { n ->
-                        val elegido = n == cuadros
+                if (puntos.size >= 2) {
+                    var otro by remember { mutableStateOf(false) }
+                    var texto by remember { mutableStateOf("") }
+                    Text(
+                        "¿Cuánto mide lo que marcaste?",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ColorEscala,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp)
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OPCIONES_DISTANCIA.forEach { (etiqueta, valor) ->
+                            val elegido = !otro && abs(valor - cm) < 0.001
+                            OutlinedButton(
+                                onClick = { otro = false; onCm(valor) },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (elegido) ColorEscala else Color.Transparent,
+                                    contentColor = if (elegido) Color(0xFF05131F) else Color.White
+                                ),
+                                modifier = Modifier.height(34.dp)
+                            ) { Text(etiqueta, style = MaterialTheme.typography.labelMedium) }
+                        }
                         OutlinedButton(
-                            onClick = { onCuadros(n) },
+                            onClick = { otro = true },
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = if (elegido) ColorEscala else Color.Transparent,
-                                contentColor = if (elegido) Color(0xFF05131F) else Color.White
+                                containerColor = if (otro) ColorEscala else Color.Transparent,
+                                contentColor = if (otro) Color(0xFF05131F) else Color.White
                             ),
-                            modifier = Modifier.height(32.dp)
-                        ) { Text("${n * 5} cm", style = MaterialTheme.typography.labelMedium) }
+                            modifier = Modifier.height(34.dp)
+                        ) { Text("Otro", style = MaterialTheme.typography.labelMedium) }
+                    }
+                    if (otro) {
+                        OutlinedTextField(
+                            value = texto,
+                            onValueChange = { v ->
+                                texto = v
+                                v.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let(onCm)
+                            },
+                            label = { Text("Largo en cm") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                        )
                     }
                 }
-                Text(
-                    "Mientras más separados los toques, más exacta la escala. Toma la foto desde arriba, con el celular paralelo a la placa.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                )
 
                 calibre?.let {
                     LeyendaCalibre(
@@ -167,6 +218,16 @@ fun MedirCalibre(
                                     style = Stroke(2.dp.toPx())
                                 )
                             }
+                        }
+                        foto.referencia?.let { r ->
+                            val ex = limites.width / foto.ancho
+                            val ey = limites.height / foto.alto
+                            drawRect(
+                                ColorReferencia,
+                                Offset(limites.left + r.x1 * ex, limites.top + r.y1 * ey),
+                                Size(r.ancho * ex, r.alto * ey),
+                                style = Stroke(2.5.dp.toPx())
+                            )
                         }
                         val centros = puntos.map { Offset(limites.left + it.x * limites.width, limites.top + it.y * limites.height) }
                         if (centros.size == 2) drawLine(ColorEscala, centros[0], centros[1], strokeWidth = 3.dp.toPx())
