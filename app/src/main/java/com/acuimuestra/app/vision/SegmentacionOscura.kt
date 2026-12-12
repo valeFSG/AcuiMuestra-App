@@ -23,7 +23,7 @@ object SegmentacionOscura {
     private const val AREA_MINIMA = 60
     private const val MARGEN = 4
     private const val FRACCION_PEQUENA = 0.25
-    private const val RECTANGULARIDAD = 0.88
+    private const val RECTANGULARIDAD = 0.84
     private const val ASPECTO_CUADRADO = 1.25
     private const val FACTOR_PARTIR = 1.3
     private const val FACTOR_GRUPO = 1.6
@@ -41,12 +41,7 @@ object SegmentacionOscura {
         val e = min(1.0, LADO.toDouble() / max(ancho, alto))
         val w = max(1, (ancho * e).roundToInt())
         val h = max(1, (alto * e).roundToInt())
-        val v = FloatArray(w * h) { i ->
-            val sx = min(ancho - 1, ((i % w + 0.5) / e).toInt())
-            val sy = min(alto - 1, ((i / w + 0.5) / e).toInt())
-            val p = argb[sy * ancho + sx]
-            max((p shr 16) and 0xFF, max((p shr 8) and 0xFF, p and 0xFF)).toFloat()
-        }
+        val v = reducir(argb, ancho, alto, w, h)
         val radio = VENTANA_FONDO / 2
         val fondo = promedio(minimo(maximo(v, w, h, radio), w, h, radio), w, h, radio)
         val claro = mediana(fondo.toList()) > FONDO_CLARO
@@ -117,6 +112,21 @@ object SegmentacionOscura {
         }
         val pxPorCm = referencia?.let { sqrt(it.area.toDouble()) / e / LADO_REFERENCIA_CM }
         return ResultadoSegmentacion(cajas, ref, pxPorCm, claro)
+    }
+
+    private fun reducir(argb: IntArray, ancho: Int, alto: Int, w: Int, h: Int): FloatArray {
+        val suma = FloatArray(w * h)
+        val cuenta = IntArray(w * h)
+        for (y in 0 until alto) {
+            val ty = min(h - 1, y * h / alto)
+            for (x in 0 until ancho) {
+                val p = argb[y * ancho + x]
+                val i = ty * w + min(w - 1, x * w / ancho)
+                suma[i] += max((p shr 16) and 0xFF, max((p shr 8) and 0xFF, p and 0xFF)).toFloat()
+                cuenta[i]++
+            }
+        }
+        return FloatArray(w * h) { if (cuenta[it] == 0) 0f else suma[it] / cuenta[it] }
     }
 
     fun unir(segmentacion: ResultadoSegmentacion, yolo: List<Caja>): List<Caja> {

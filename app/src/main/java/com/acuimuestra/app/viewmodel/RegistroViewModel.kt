@@ -370,8 +370,13 @@ class RegistroViewModel(
     }
 
     fun agregarMarca(x: Float, y: Float) = formulario.update {
-        it.copy(marcas = it.marcas + Marca(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f)))
+        val cercana = it.marcas.indices.minByOrNull { i -> distancia2(it.marcas[i], x, y) }
+            ?.takeIf { i -> distancia2(it.marcas[i], x, y) <= RADIO_MARCA * RADIO_MARCA }
+        if (cercana != null) it.copy(marcas = it.marcas.filterIndexed { i, _ -> i != cercana })
+        else it.copy(marcas = it.marcas + Marca(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f)))
     }
+
+    private fun distancia2(m: Marca, x: Float, y: Float) = (m.x - x) * (m.x - x) + (m.y - y) * (m.y - y)
 
     fun deshacerMarca() = formulario.update { it.copy(marcas = it.marcas.dropLast(1)) }
 
@@ -543,6 +548,7 @@ class RegistroViewModel(
     }
 
     companion object {
+        const val RADIO_MARCA = 0.025f
         const val MIN_CM_ESCALA = 0.5
         const val MAX_CM_ESCALA = 100.0
         val Factory = viewModelFactory {

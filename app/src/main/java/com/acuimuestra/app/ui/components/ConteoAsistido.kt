@@ -80,7 +80,7 @@ fun ConteoAsistido(
                 }
 
                 Text(
-                    "Toca cada chorito para marcarlo. Pellizca para ampliar la foto.",
+                    "Toca cada chorito para marcarlo. Toca una marca para quitarla. Pellizca para ampliar la foto.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.75f),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
