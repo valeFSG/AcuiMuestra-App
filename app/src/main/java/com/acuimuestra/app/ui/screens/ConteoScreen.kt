@@ -265,18 +265,10 @@ fun ConteoScreen(
             )
         }
 
-        Text("Estimación por peso", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Text(
-            "Pesa la muestra (por ejemplo 1000 g = 1 kg) y anota el peso total de la cuelga o lote para estimar cuántos choritos hay.",
+            "Si pesas los choritos de la foto (por ejemplo 1000 g = 1 kg), la app calcula cuántos hay por kilo. Si no tienes balanza, déjalo vacío.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        CampoNumero(
-            valor = f.pesoTotalKg,
-            onCambio = viewModel::onPesoTotalChange,
-            etiqueta = "Peso total a estimar (kg)",
-            error = f.errores[CampoRegistro.PESO_TOTAL],
-            decimal = true
         )
         f.pesoEstimadoG?.let { peso ->
             val ajuste = f.ajustePeso

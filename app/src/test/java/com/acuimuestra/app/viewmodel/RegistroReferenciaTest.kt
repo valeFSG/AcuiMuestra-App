@@ -82,4 +82,17 @@ class RegistroReferenciaTest {
         assertTrue(vm.estado.value.formulario.puntosEscala.isEmpty())
         assertEquals(3, vm.estado.value.formulario.calibreFoto!!.medidos)
     }
+
+    @Test
+    fun tocarUnaMarca_laBorra() = runTest {
+        val vm = crear()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.estado.collect {} }
+        vm.agregarMarca(0.2f, 0.2f)
+        vm.agregarMarca(0.6f, 0.6f)
+        assertEquals(2, vm.estado.value.formulario.marcas.size)
+        vm.agregarMarca(0.21f, 0.205f)
+        assertEquals(listOf(Marca(0.6f, 0.6f)), vm.estado.value.formulario.marcas)
+        vm.agregarMarca(0.65f, 0.6f)
+        assertEquals(2, vm.estado.value.formulario.marcas.size)
+    }
 }
