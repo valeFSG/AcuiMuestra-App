@@ -4,7 +4,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-data class Caja(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val confianza: Float = 1f) {
+data class Caja(
+    val x1: Float, val y1: Float, val x2: Float, val y2: Float,
+    val confianza: Float = 1f,
+    val eje: Eje? = null
+) {
+    val largoPx get() = eje?.largo ?: max(ancho, alto)
     val ancho get() = x2 - x1
     val alto get() = y2 - y1
     val area get() = ancho * alto

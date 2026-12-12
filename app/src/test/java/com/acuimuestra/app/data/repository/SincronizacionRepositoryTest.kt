@@ -280,6 +280,32 @@ class SincronizacionRepositoryTest {
     }
 
     @Test
+    fun calibreYEstimacion_viajanAlServidorYVuelven() = runTest {
+        val medicion = "0.1,0.1,0.2,0.2,52.0"
+        val envio = pendiente(
+            Datos.muestra().copy(calibreMinMm = 41.0, calibreMaxMm = 63.0, enTallaPct = 47, pesoTotalKg = 250.0, medicionFoto = medicion)
+        ).aEnvio()
+        assertEquals(41.0, envio.calibreMinMm!!, 0.0)
+        assertEquals(63.0, envio.calibreMaxMm!!, 0.0)
+        assertEquals(47, envio.enTallaPct)
+        assertEquals(250.0, envio.pesoTotalKg!!, 0.0)
+        assertEquals(medicion, envio.medicionFoto)
+
+        coEvery { muestraDao.buscarPorUuid("u-7") } returns null
+        coEvery { api.listar(any()) } returns listOf(
+            remota().copy(calibreMinMm = 41.0, calibreMaxMm = 63.0, enTallaPct = 47, pesoTotalKg = 250.0, medicionFoto = medicion)
+        )
+        val insertada = slot<Muestra>()
+        coEvery { muestraDao.insertar(capture(insertada)) } returns 20L
+
+        repositorio.recibir()
+
+        assertEquals(47, insertada.captured.enTallaPct)
+        assertEquals(medicion, insertada.captured.medicionFoto)
+        assertEquals(63.0, insertada.captured.calibreMaxMm!!, 0.0)
+    }
+
+    @Test
     fun sincronizar_enviaYRecibe() = runTest {
         coEvery { muestraDao.pendientes() } returns listOf(pendiente(Datos.muestra()))
         coEvery { muestraDao.buscarPorUuid("u-7") } returns null

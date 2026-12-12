@@ -54,6 +54,7 @@ import java.util.Locale
 fun InicioScreen(
     onNuevaMuestra: () -> Unit,
     onHistorial: () -> Unit,
+    onJornada: () -> Unit = {},
     onCerrarSesion: () -> Unit,
     onAviso: (EstadoRevision) -> Unit = { onHistorial() },
     viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
@@ -165,6 +166,13 @@ fun InicioScreen(
                         imagen = R.drawable.inicio_historial
                     )
                 }
+            }
+            OutlinedButton(
+                onClick = onJornada,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text("Jornada de hoy: resumen y PDF del día", fontWeight = FontWeight.SemiBold)
             }
         }
     }

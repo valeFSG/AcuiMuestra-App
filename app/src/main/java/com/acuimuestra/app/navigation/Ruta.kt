@@ -18,6 +18,7 @@ sealed class Ruta(val ruta: String) {
 
     data object Exportar : Ruta("exportar")
     data object Dashboard : Ruta("dashboard")
+    data object Jornada : Ruta("jornada")
     data object Detalle : Ruta("detalle/{muestraId}") {
         fun crear(muestraId: Long) = "detalle/$muestraId"
     }

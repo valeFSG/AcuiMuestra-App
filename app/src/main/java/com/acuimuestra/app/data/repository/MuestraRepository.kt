@@ -1,6 +1,7 @@
 package com.acuimuestra.app.data.repository
 
 import com.acuimuestra.app.data.model.AnalisisGuardado
+import com.acuimuestra.app.data.model.DatoPeso
 import com.acuimuestra.app.data.local.MuestraDao
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.Muestra
@@ -39,6 +40,8 @@ class MuestraRepository(
         dao.resumen(filtro.centroId, filtro.lineaId, filtro.operadorId, filtro.estado, filtro.desde, filtro.hasta)
 
     fun detalle(id: Long): Flow<MuestraDetalle?> = dao.observarDetalle(id)
+
+    suspend fun datosPeso(centroId: Long, limite: Int = 40): List<DatoPeso> = dao.datosPeso(centroId, limite)
 
     fun pendientes(): Flow<Int> = dao.contarPendientes()
 

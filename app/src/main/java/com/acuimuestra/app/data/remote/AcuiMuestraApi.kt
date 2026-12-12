@@ -116,6 +116,13 @@ data class MuestraEnvio(
     val latitud: Double? = null,
     val longitud: Double? = null,
     val precisionGpsM: Double? = null,
+    val calibreMinMm: Double? = null,
+    val calibreMaxMm: Double? = null,
+    val enTallaPct: Int? = null,
+    val pesoTotalKg: Double? = null,
+    val medicionFoto: String? = null,
+    val duracionSeg: Int? = null,
+    val pesoEstimadoG: Double? = null,
     val urgente: Boolean = false
 )
 
@@ -135,6 +142,13 @@ data class MuestraRemota(
     val estado: EstadoRevision,
     val comentarioSupervisor: String?,
     val conteoMarcado: Int? = null,
+    val calibreMinMm: Double? = null,
+    val calibreMaxMm: Double? = null,
+    val enTallaPct: Int? = null,
+    val pesoTotalKg: Double? = null,
+    val medicionFoto: String? = null,
+    val duracionSeg: Int? = null,
+    val pesoEstimadoG: Double? = null,
     val tieneFoto: Boolean = false,
     val revisadoPor: String? = null,
     val iaChoritos: Int? = null,

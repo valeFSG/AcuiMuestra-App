@@ -1,0 +1,63 @@
+package com.acuimuestra.app.vision
+
+import java.util.Locale
+import kotlin.math.roundToInt
+
+data class MedidaGuardada(
+    val x1: Float, val y1: Float, val x2: Float, val y2: Float,
+    val largoMm: Double,
+    val eje: Eje? = null
+) {
+    val rango get() = AnalisisFoto.rango(largoMm)
+}
+
+data class Estimacion(val porKg: Int, val total: Int?, val enTalla: Int?)
+
+object MedicionFoto {
+    private const val SEPARADOR = ";"
+
+    fun codificar(foto: FotoAnalizada, mediciones: List<Medicion>): String? {
+        if (mediciones.isEmpty() || foto.ancho <= 0 || foto.alto <= 0) return null
+        return mediciones.joinToString(SEPARADOR) { m ->
+            val c = m.caja
+            val base = String.format(
+                Locale.US, "%.4f,%.4f,%.4f,%.4f,%.1f",
+                c.x1 / foto.ancho, c.y1 / foto.alto, c.x2 / foto.ancho, c.y2 / foto.alto, m.largoMm
+            )
+            val e = c.eje ?: return@joinToString base
+            base + String.format(
+                Locale.US, ",%.4f,%.4f,%.4f,%.4f",
+                e.ax / foto.ancho, e.ay / foto.alto, e.bx / foto.ancho, e.by / foto.alto
+            )
+        }
+    }
+
+    fun decodificar(texto: String?): List<MedidaGuardada> {
+        if (texto.isNullOrBlank()) return emptyList()
+        return texto.split(SEPARADOR).mapNotNull { parte ->
+            val v = parte.split(',').mapNotNull { it.trim().toDoubleOrNull() }
+            when (v.size) {
+                5 -> MedidaGuardada(v[0].toFloat(), v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4])
+                9 -> MedidaGuardada(
+                    v[0].toFloat(), v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4],
+                    Eje(v[5].toFloat(), v[6].toFloat(), v[7].toFloat(), v[8].toFloat())
+                )
+                else -> null
+            }
+        }
+    }
+
+    fun distribucion(medidas: List<MedidaGuardada>): List<Int> {
+        val conteo = IntArray(AnalisisFoto.RANGOS.size)
+        medidas.forEach { conteo[AnalisisFoto.indiceRango(it.largoMm)]++ }
+        return conteo.toList()
+    }
+
+    fun estimar(conteo: Int?, pesoMuestraG: Double?, pesoTotalKg: Double?, enTallaPct: Int?): Estimacion? {
+        if (conteo == null || conteo <= 0 || pesoMuestraG == null || pesoMuestraG <= 0.0) return null
+        val porKg = conteo / (pesoMuestraG / 1000.0)
+        val total = pesoTotalKg?.takeIf { it > 0.0 }?.let { (porKg * it).roundToInt() }
+        val enTalla = if (total != null && enTallaPct != null) (total * enTallaPct / 100.0).roundToInt() else null
+        return Estimacion(porKg.roundToInt(), total, enTalla)
+    }
+}

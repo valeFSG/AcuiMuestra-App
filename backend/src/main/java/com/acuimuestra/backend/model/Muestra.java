@@ -68,6 +68,21 @@ public class Muestra {
 
     private Boolean urgente;
 
+    private Double calibreMinMm;
+
+    private Double calibreMaxMm;
+
+    private Integer enTallaPct;
+
+    private Double pesoTotalKg;
+
+    @Column(columnDefinition = "TEXT")
+    private String medicionFoto;
+
+    private Integer duracionSeg;
+
+    private Double pesoEstimadoG;
+
     private Integer iaChoritos;
 
     private Integer iaCholgas;
@@ -150,6 +165,27 @@ public class Muestra {
 
     public boolean isUrgente() { return Boolean.TRUE.equals(urgente); }
     public void setUrgente(boolean urgente) { this.urgente = urgente; }
+
+    public Double getCalibreMinMm() { return calibreMinMm; }
+    public void setCalibreMinMm(Double calibreMinMm) { this.calibreMinMm = calibreMinMm; }
+
+    public Double getCalibreMaxMm() { return calibreMaxMm; }
+    public void setCalibreMaxMm(Double calibreMaxMm) { this.calibreMaxMm = calibreMaxMm; }
+
+    public Integer getEnTallaPct() { return enTallaPct; }
+    public void setEnTallaPct(Integer enTallaPct) { this.enTallaPct = enTallaPct; }
+
+    public Double getPesoTotalKg() { return pesoTotalKg; }
+    public void setPesoTotalKg(Double pesoTotalKg) { this.pesoTotalKg = pesoTotalKg; }
+
+    public String getMedicionFoto() { return medicionFoto; }
+    public void setMedicionFoto(String medicionFoto) { this.medicionFoto = medicionFoto; }
+
+    public Integer getDuracionSeg() { return duracionSeg; }
+    public void setDuracionSeg(Integer duracionSeg) { this.duracionSeg = duracionSeg; }
+
+    public Double getPesoEstimadoG() { return pesoEstimadoG; }
+    public void setPesoEstimadoG(Double pesoEstimadoG) { this.pesoEstimadoG = pesoEstimadoG; }
 
     public void setUbicacionGps(Double latitud, Double longitud, Double precisionGpsM) {
         this.latitud = latitud;

@@ -23,5 +23,16 @@ public record MuestraRequest(
         @DecimalMin(value = "-90", message = "Latitud inválida") @DecimalMax(value = "90", message = "Latitud inválida") Double latitud,
         @DecimalMin(value = "-180", message = "Longitud inválida") @DecimalMax(value = "180", message = "Longitud inválida") Double longitud,
         @DecimalMin(value = "0", message = "Precisión inválida") Double precisionGpsM,
-        Boolean urgente
+        Boolean urgente,
+        @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
+        @DecimalMax(value = "150", message = "Debe ser menor o igual a 150 mm") Double calibreMinMm,
+        @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
+        @DecimalMax(value = "150", message = "Debe ser menor o igual a 150 mm") Double calibreMaxMm,
+        @Min(value = 0, message = "Debe estar entre 0 y 100") @Max(value = 100, message = "Debe estar entre 0 y 100") Integer enTallaPct,
+        @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
+        @DecimalMax(value = "100000", message = "Debe ser menor o igual a 100000 kg") Double pesoTotalKg,
+        @Size(max = 20000, message = "Medición demasiado larga") String medicionFoto,
+        @Min(value = 0, message = "Duración inválida") Integer duracionSeg,
+        @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
+        @DecimalMax(value = "100000", message = "Debe ser menor o igual a 100000 g") Double pesoEstimadoG
 ) {}

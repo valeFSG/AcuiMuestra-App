@@ -29,7 +29,10 @@ class DetectorOnnxAndroid(private val context: Context) : DetectorChoritosLocal 
             val pixeles = IntArray(m.ancho * m.alto)
             escalada.getPixels(pixeles, 0, m.ancho, 0, 0, m.ancho, m.alto)
             val (salida, candidatos) = candado.withLock { ejecutar(Yolo.tensor(pixeles, m)) }
-            FotoAnalizada(foto.width, foto.height, Yolo.decodificar(salida, candidatos, m, foto.width, foto.height))
+            val cajas = Yolo.decodificar(salida, candidatos, m, foto.width, foto.height)
+            val completa = IntArray(foto.width * foto.height)
+            foto.getPixels(completa, 0, foto.width, 0, 0, foto.width, foto.height)
+            FotoAnalizada(foto.width, foto.height, EjeChorito.medirTodas(completa, foto.width, foto.height, cajas))
         }.getOrNull()
     }
 

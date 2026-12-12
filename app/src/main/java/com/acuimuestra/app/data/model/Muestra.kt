@@ -46,5 +46,11 @@ data class Muestra(
     val latitud: Double? = null,
     val longitud: Double? = null,
     val precisionGpsM: Double? = null,
-    val urgente: Boolean = false
+    val urgente: Boolean = false,
+    val enTallaPct: Int? = null,
+    val pesoTotalKg: Double? = null,
+    val medicionFoto: String? = null,
+    val duracionSeg: Int? = null,
+    val pesoEstimadoG: Double? = null,
+    val fotosExtra: String? = null
 )

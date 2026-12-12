@@ -115,22 +115,54 @@ fun NuevaMuestraScreen(
             error = f.errores[CampoRegistro.CENTRO],
             onSeleccionar = viewModel::seleccionarCentro
         )
-        Selector(
-            titulo = "Tren *",
-            opciones = estado.trenes.map { it.id to it.nombre },
-            seleccionado = f.trenId,
-            vacio = "Primero selecciona un centro",
-            error = f.errores[CampoRegistro.TREN],
-            onSeleccionar = viewModel::seleccionarTren
+        CampoNombre(
+            valor = f.tren,
+            onCambio = viewModel::onTrenChange,
+            etiqueta = "Tren *",
+            ejemplo = "Escríbelo como lo llaman ustedes",
+            error = f.errores[CampoRegistro.TREN]
         )
-        Selector(
-            titulo = "Línea *",
-            opciones = estado.lineas.map { it.id to it.nombre },
-            seleccionado = f.lineaId,
-            vacio = "Primero selecciona un tren",
-            error = f.errores[CampoRegistro.LINEA],
-            onSeleccionar = viewModel::seleccionarLinea
+        CampoNombre(
+            valor = f.linea,
+            onCambio = viewModel::onLineaChange,
+            etiqueta = "Línea *",
+            ejemplo = "Por ejemplo: py403",
+            error = f.errores[CampoRegistro.LINEA]
         )
+
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Muestras por línea", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (f.linea.isBlank()) "Meta de la jornada"
+                        else "Esta será la muestra ${f.numeroEnLinea} de ${f.metaPorLinea} en ${f.linea.trim()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedButton(
+                    onClick = { viewModel.onMetaChange(f.metaPorLinea - 1) },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(40.dp)
+                ) { Text("−") }
+                Text(
+                    "${f.metaPorLinea}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 14.dp)
+                )
+                OutlinedButton(
+                    onClick = { viewModel.onMetaChange(f.metaPorLinea + 1) },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(40.dp)
+                ) { Text("+") }
+            }
+        }
 
         TarjetaGps(
             estado = f.estadoGps,
@@ -180,6 +212,22 @@ fun NuevaMuestraScreen(
 }
 
 private const val MAX_CHIPS = 6
+
+@Composable
+private fun CampoNombre(valor: String, onCambio: (String) -> Unit, etiqueta: String, ejemplo: String, error: String?) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambio,
+        label = { Text(etiqueta) },
+        placeholder = { Text(ejemplo) },
+        singleLine = true,
+        isError = error != null,
+        supportingText = error?.let { mensaje -> { Text(mensaje) } },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
 
 private fun numeroDe(nombre: String): String = nombre.filter(Char::isDigit)
 

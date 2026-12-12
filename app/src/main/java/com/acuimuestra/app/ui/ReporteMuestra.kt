@@ -5,10 +5,12 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.media.ExifInterface
 import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
@@ -20,8 +22,14 @@ import com.acuimuestra.app.data.model.analisis
 import com.acuimuestra.app.data.model.codigoMuestra
 import com.acuimuestra.app.data.local.PosicionGps
 import com.acuimuestra.app.ui.screens.textoPosicion
+import com.acuimuestra.app.vision.AnalisisFoto
+import com.acuimuestra.app.vision.MedicionFoto
+import com.acuimuestra.app.vision.MedidaGuardada
+import com.acuimuestra.app.vision.Rango
+import com.acuimuestra.app.calculo.duracionTexto
 import java.io.File
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class SeccionReporte(val titulo: String, val datos: List<Pair<String, String>>)
 
@@ -31,6 +39,8 @@ object ReporteMuestra {
         val lat = m.latitud
         val lon = m.longitud
         val ia = m.analisis
+        val medidas = MedicionFoto.decodificar(m.medicionFoto)
+        val estimacion = MedicionFoto.estimar(m.conteo, m.pesoGramos ?: m.pesoEstimadoG, m.pesoTotalKg, m.enTallaPct)
         return listOfNotNull(
             SeccionReporte(
                 "Identificación", listOf(
@@ -58,10 +68,27 @@ object ReporteMuestra {
                     "Calibre promedio" to (m.calibrePromedioMm?.let { "${decimal(it)} mm" } ?: "No registrado"),
                     if (m.calibreMinMm != null && m.calibreMaxMm != null)
                         "Calibre mín – máx" to "${decimal(m.calibreMinMm)} – ${decimal(m.calibreMaxMm)} mm" else null,
-                    "Peso" to (m.pesoGramos?.let { "${decimal(it)} g" } ?: "No registrado"),
+                    m.enTallaPct?.let { "En talla (50–60 mm)" to "$it %" },
+                    medidas.takeIf { it.isNotEmpty() }?.let { lista ->
+                        "Calibre por rango (mm)" to AnalisisFoto.RANGOS.zip(MedicionFoto.distribucion(lista))
+                            .joinToString(" · ") { (rango, n) -> "$rango: $n" } + " (${lista.size} medidos)"
+                    },
+                    "Peso muestra" to (m.pesoGramos?.let { "${decimal(it)} g" } ?: "No registrado"),
+                    m.pesoEstimadoG?.let { "Peso estimado por calibre" to "${decimal(it)} g" },
+                    m.duracionSeg?.let { "Tiempo de registro" to duracionTexto(it) },
+                    m.fotosExtra?.let { extra -> "Fotografías" to "${extra.lines().size + 1} fotos" },
                     "Observaciones" to m.observaciones.ifBlank { "Sin observaciones" }
                 )
             ),
+            estimacion?.let { e ->
+                SeccionReporte(
+                    "Estimación por peso", listOfNotNull(
+                        "Choritos por kg" to "${e.porKg}",
+                        e.total?.let { "Total estimado" to "$it choritos en ${decimal(m.pesoTotalKg ?: 0.0)} kg" },
+                        e.enTalla?.let { "En talla estimados" to "$it choritos" }
+                    )
+                )
+            },
             SeccionReporte(
                 "Responsables", listOfNotNull(
                     "Registrada por" to m.operadorNombre,
@@ -143,6 +170,7 @@ object ReporteMuestra {
             lienzo.drawRect(MARGEN, y, MARGEN + ancho, y + h, Paint().apply { color = FONDO })
             lienzo.drawBitmap(foto, null, RectF(izquierda, y, izquierda + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG))
             foto.recycle()
+            dibujarCalibres(lienzo, RectF(izquierda, y, izquierda + w, y + h), MedicionFoto.decodificar(m.medicionFoto))
             y += h + 18f
         } else {
             lienzo.drawText("Fotografía no disponible en este dispositivo", MARGEN, y + 12f, sub)
@@ -193,6 +221,38 @@ object ReporteMuestra {
         return archivo
     }
 
+    private fun dibujarCalibres(lienzo: Canvas, area: RectF, medidas: List<MedidaGuardada>) {
+        val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f }
+        val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC05131F.toInt() }
+        val texto = pincel(6.5f, 0, true)
+        medidas.forEach { m ->
+            val color = when (m.rango) {
+                Rango.CHICO -> 0xFFFFC857.toInt()
+                Rango.EN_TALLA -> 0xFF2EE6C5.toInt()
+                Rango.GRANDE -> 0xFFFF6B6B.toInt()
+            }
+            val caja = RectF(
+                area.left + m.x1 * area.width(), area.top + m.y1 * area.height(),
+                area.left + m.x2 * area.width(), area.top + m.y2 * area.height()
+            )
+            borde.color = color
+            lienzo.drawRect(caja, borde)
+            m.eje?.let { e ->
+                lienzo.drawLine(
+                    area.left + e.ax * area.width(), area.top + e.ay * area.height(),
+                    area.left + e.bx * area.width(), area.top + e.by * area.height(),
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; strokeWidth = 1.8f }
+                )
+            }
+            val etiqueta = "${m.largoMm.roundToInt()}"
+            val w = texto.measureText(etiqueta) + 4f
+            val top = if (caja.top - 9f >= area.top) caja.top - 9f else caja.top
+            lienzo.drawRoundRect(RectF(caja.left, top, caja.left + w, top + 9f), 2f, 2f, fondo)
+            texto.color = color
+            lienzo.drawText(etiqueta, caja.left + 2f, top + 7f, texto)
+        }
+    }
+
     private fun cargarFoto(context: Context, fotoUri: String?): Bitmap? = runCatching {
         if (fotoUri.isNullOrBlank()) return null
         val uri = Uri.parse(fotoUri)
@@ -204,7 +264,19 @@ object ReporteMuestra {
         abrir()?.use { BitmapFactory.decodeStream(it, null, limites) }
         var muestreo = 1
         while (maxOf(limites.outWidth, limites.outHeight) / (muestreo * 2) >= 1400) muestreo *= 2
-        abrir()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = muestreo }) }
+        val bitmap = abrir()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = muestreo }) }
+            ?: return null
+        val grados = abrir()?.use {
+            when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } ?: 0f
+        if (grados == 0f) bitmap
+        else Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(grados) }, true)
+            .also { if (it !== bitmap) bitmap.recycle() }
     }.getOrNull()
 
     private fun pincel(tamano: Float, colorTexto: Int, negrita: Boolean = false) =
