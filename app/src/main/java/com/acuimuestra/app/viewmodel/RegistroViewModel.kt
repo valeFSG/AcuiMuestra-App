@@ -41,6 +41,7 @@ data class ParteFoto(val fotoUri: String, val foto: FotoAnalizada?, val conteo: 
 
 data class FormularioRegistro(
     val centroId: Long? = null,
+    val centroNombre: String = "",
     val tren: String = "",
     val linea: String = "",
     val fechaHora: Long = System.currentTimeMillis(),
@@ -119,7 +120,7 @@ object ReglasRegistro {
     const val FOTO_OBLIGATORIA = true
 
     fun validar(campo: CampoRegistro, f: FormularioRegistro): String? = when (campo) {
-        CampoRegistro.CENTRO -> if (f.centroId == null) "Selecciona un centro" else null
+        CampoRegistro.CENTRO -> if (f.centroId != null && f.centroNombre.isBlank()) null else nombre(f.centroNombre, "el centro")
         CampoRegistro.TREN -> nombre(f.tren, "el tren")
         CampoRegistro.LINEA -> nombre(f.linea, "la línea")
         CampoRegistro.FECHA -> if (f.fechaHora > System.currentTimeMillis() + 60_000) "La fecha no puede ser futura" else null
@@ -188,12 +189,19 @@ class RegistroViewModel(
         viewModelScope.launch {
             val ultima = runCatching { fuente.ultimaUbicacion() }.getOrNull() ?: return@launch
             val nombres = runCatching { catalogoRepository.nombres(ultima.trenId, ultima.lineaId) }.getOrNull() ?: return@launch
+            val nombreCentro = runCatching { catalogoRepository.nombreCentro(ultima.centroId) }.getOrNull()
             var cargada = false
             formulario.update {
                 if (it.centroId != null) it
                 else {
                     cargada = true
-                    it.copy(centroId = ultima.centroId, tren = nombres.first, linea = nombres.second, ubicacionRecordada = true)
+                    it.copy(
+                        centroId = ultima.centroId,
+                        centroNombre = nombreCentro.orEmpty(),
+                        tren = nombres.first,
+                        linea = nombres.second,
+                        ubicacionRecordada = true
+                    )
                 }
             }
             if (cargada) cargarAjuste(ultima.centroId)
@@ -214,12 +222,26 @@ class RegistroViewModel(
         RegistroUiState(form, centros)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RegistroUiState())
 
-    fun seleccionarCentro(id: Long) {
-        if (formulario.value.centroId == id) return
+    fun seleccionarCentro(id: Long, nombre: String = "") {
+        if (formulario.value.centroId == id) {
+            if (nombre.isNotBlank()) formulario.update { it.copy(centroNombre = nombre, errores = it.errores - CampoRegistro.CENTRO) }
+            return
+        }
         formulario.update {
-            it.copy(centroId = id, ubicacionRecordada = false, ajustePeso = null, errores = it.errores - CampoRegistro.CENTRO)
+            it.copy(
+                centroId = id, centroNombre = nombre.ifBlank { it.centroNombre }, ubicacionRecordada = false,
+                ajustePeso = null, errores = it.errores - CampoRegistro.CENTRO
+            )
         }
         cargarAjuste(id)
+    }
+
+    fun onCentroChange(valor: String) {
+        val existente = estado.value.centros.firstOrNull { it.nombre.equals(CatalogoRepository.limpiar(valor), ignoreCase = true) }
+        actualizar(CampoRegistro.CENTRO) {
+            it.copy(centroNombre = valor, centroId = existente?.id, ubicacionRecordada = false, ajustePeso = if (existente?.id == it.centroId) it.ajustePeso else null)
+        }
+        existente?.let { cargarAjuste(it.id) }
     }
 
     fun onTrenChange(valor: String) = actualizar(CampoRegistro.TREN) { it.copy(tren = valor, ubicacionRecordada = false) }
@@ -275,15 +297,28 @@ class RegistroViewModel(
             val resultado = runCatching { local.analizar(uri) }.getOrNull()
             formulario.update { actual ->
                 if (actual.fotoUri != uri) actual
-                else actual.copy(
-                    detectando = false,
-                    fotoAnalizada = resultado,
-                    marcas = if (actual.marcas.isEmpty() && resultado != null) marcasDe(resultado) else actual.marcas,
-                    calibreFoto = resultado?.let { calcularCalibre(it, emptyList(), AnalisisFoto.indicesSospechosos(it.cajas), actual.cmEscala) },
-                    puntosEscala = emptyList(),
-                    excluidas = resultado?.let { AnalisisFoto.indicesSospechosos(it.cajas) } ?: emptySet(),
-                    calibreAplicado = AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones })
-                )
+                else {
+                    val excluidas = resultado?.let { AnalisisFoto.indicesSospechosos(it.cajas) } ?: emptySet()
+                    val marcas = if (actual.marcas.isEmpty() && resultado != null) marcasDe(resultado) else actual.marcas
+                    val calibre = resultado?.let { calcularCalibre(it, emptyList(), excluidas, actual.cmEscala) }
+                    val total = actual.conteoPartes + marcas.size
+                    val llenarConteo = actual.conteo.isBlank() && marcas.isNotEmpty()
+                    val aplicado = if (calibre != null) AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones } + calibre.mediciones)
+                    else AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones })
+                    actual.copy(
+                        detectando = false,
+                        fotoAnalizada = resultado,
+                        marcas = marcas,
+                        calibreFoto = calibre,
+                        puntosEscala = emptyList(),
+                        excluidas = excluidas,
+                        calibreAplicado = aplicado,
+                        conteo = if (llenarConteo) total.toString() else actual.conteo,
+                        conteoMarcado = if (llenarConteo) total else actual.conteoMarcado,
+                        calibrePromedioMm = if (calibre != null && aplicado != null) aplicado.promedioMm.toString() else actual.calibrePromedioMm,
+                        errores = if (llenarConteo) actual.errores - CampoRegistro.CONTEO else actual.errores
+                    )
+                }
             }
         }
     }
@@ -439,8 +474,8 @@ class RegistroViewModel(
             return
         }
         val operador = usuarioRepository.usuarioActual.value
-        val centroId = f.centroId
-        if (operador == null || centroId == null) {
+        val centroElegido = f.centroId
+        if (operador == null || (centroElegido == null && f.centroNombre.isBlank())) {
             formulario.update { it.copy(errorGeneral = "Faltan datos o la sesión expiró") }
             return
         }
@@ -455,6 +490,7 @@ class RegistroViewModel(
             val aplicado = f.calibreAplicado
             var ubicacion: Ubicacion? = null
             runCatching {
+                val centroId = centroElegido ?: catalogoRepository.idCentro(f.centroNombre)
                 val u = catalogoRepository.resolver(centroId, f.tren, f.linea).also { ubicacion = it }
                 muestraRepository.guardar(
                     Muestra(
@@ -514,6 +550,7 @@ class RegistroViewModel(
         val f = formulario.value
         formulario.value = FormularioRegistro(
             centroId = f.centroId,
+            centroNombre = f.centroNombre,
             tren = CatalogoRepository.limpiar(f.tren),
             linea = if (otraLinea) NombreLinea.siguiente(f.linea) else CatalogoRepository.limpiar(f.linea),
             tramoCm = f.tramoCm,

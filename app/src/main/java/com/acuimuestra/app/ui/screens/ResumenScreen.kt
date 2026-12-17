@@ -31,7 +31,7 @@ fun ResumenScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val f = estado.formulario
 
-    val centro = estado.centros.find { it.id == f.centroId }?.nombre ?: "—"
+    val centro = f.centroNombre.trim().ifBlank { estado.centros.find { it.id == f.centroId }?.nombre ?: "—" }
     val tren = f.tren.trim().ifBlank { "—" }
     val linea = f.linea.trim().ifBlank { "—" }
 

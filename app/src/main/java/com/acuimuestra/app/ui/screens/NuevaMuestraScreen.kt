@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -107,14 +108,27 @@ fun NuevaMuestraScreen(
             }
         }
 
-        Selector(
-            titulo = "Centro de cultivo *",
-            opciones = estado.centros.map { it.id to it.nombre },
-            seleccionado = f.centroId,
-            vacio = "Cargando centros...",
-            error = f.errores[CampoRegistro.CENTRO],
-            onSeleccionar = viewModel::seleccionarCentro
+        CampoNombre(
+            valor = f.centroNombre.ifBlank { estado.centros.find { it.id == f.centroId }?.nombre.orEmpty() },
+            onCambio = viewModel::onCentroChange,
+            etiqueta = "Centro de cultivo *",
+            ejemplo = "Escribe el nombre del centro",
+            error = f.errores[CampoRegistro.CENTRO]
         )
+        val texto = f.centroNombre.trim()
+        val sugerencias = estado.centros
+            .filter { c -> c.id != f.centroId && (texto.isBlank() || c.nombre.contains(texto, ignoreCase = true)) }
+            .take(MAX_CHIPS)
+        if (sugerencias.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                sugerencias.forEach { c ->
+                    SuggestionChip(onClick = { viewModel.seleccionarCentro(c.id, c.nombre) }, label = { Text(c.nombre) })
+                }
+            }
+        }
         CampoNombre(
             valor = f.tren,
             onCambio = viewModel::onTrenChange,

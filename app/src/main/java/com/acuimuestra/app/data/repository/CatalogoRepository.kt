@@ -21,6 +21,14 @@ class CatalogoRepository(private val dao: CatalogoDao) {
         return Ubicacion(centroId, trenId, lineaId)
     }
 
+    suspend fun idCentro(nombre: String): Long {
+        val limpio = limpiar(nombre)
+        require(limpio.isNotEmpty())
+        return dao.idCentro(limpio) ?: dao.insertarCentro(Centro(nombre = limpio))
+    }
+
+    suspend fun nombreCentro(id: Long): String? = dao.nombreCentro(id)
+
     suspend fun nombres(trenId: Long, lineaId: Long): Pair<String, String>? {
         val tren = dao.nombreTren(trenId) ?: return null
         val linea = dao.nombreLinea(lineaId) ?: return null

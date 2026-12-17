@@ -25,7 +25,7 @@ interface CatalogoDao {
     @Query("SELECT COUNT(*) FROM lineas")
     suspend fun contarLineas(): Int
 
-    @Query("SELECT id FROM centros WHERE nombre = :nombre LIMIT 1")
+    @Query("SELECT id FROM centros WHERE LOWER(nombre) = LOWER(:nombre) LIMIT 1")
     suspend fun idCentro(nombre: String): Long?
 
     @Query("SELECT id FROM trenes WHERE centroId = :centroId AND LOWER(nombre) = LOWER(:nombre) LIMIT 1")
@@ -33,6 +33,9 @@ interface CatalogoDao {
 
     @Query("SELECT id FROM lineas WHERE trenId = :trenId AND LOWER(nombre) = LOWER(:nombre) LIMIT 1")
     suspend fun idLinea(trenId: Long, nombre: String): Long?
+
+    @Query("SELECT nombre FROM centros WHERE id = :id")
+    suspend fun nombreCentro(id: Long): String?
 
     @Query("SELECT nombre FROM trenes WHERE id = :id")
     suspend fun nombreTren(id: Long): String?

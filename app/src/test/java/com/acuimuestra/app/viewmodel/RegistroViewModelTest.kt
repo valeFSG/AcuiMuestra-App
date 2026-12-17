@@ -84,7 +84,7 @@ class RegistroViewModelTest {
         assertFalse(viewModel.validarUbicacion())
 
         val errores = formulario.errores
-        assertEquals("Selecciona un centro", errores[CampoRegistro.CENTRO])
+        assertEquals("Escribe el centro", errores[CampoRegistro.CENTRO])
         assertEquals("Escribe el tren", errores[CampoRegistro.TREN])
         assertEquals("Escribe la línea", errores[CampoRegistro.LINEA])
     }
