@@ -67,4 +67,18 @@ class UsuarioYCatalogoRepositoryTest {
         assertEquals("a b", CatalogoRepository.limpiar("  a \t b "))
         assertEquals(true, runCatching { repositorio.resolver(1, " ", "x") }.isFailure)
     }
+
+    @Test
+    fun idCentro_buscaOCreaYNombreCentro() = runTest {
+        val dao = mockk<CatalogoDao>()
+        coEvery { dao.idCentro("Huelmo") } returns null
+        coEvery { dao.insertarCentro(com.acuimuestra.app.data.model.Centro(nombre = "Huelmo")) } returns 3L
+        coEvery { dao.idCentro("Norte") } returns 1L
+        coEvery { dao.nombreCentro(1) } returns "Norte"
+        val repositorio = CatalogoRepository(dao)
+        assertEquals(3L, repositorio.idCentro("  Huelmo "))
+        assertEquals(1L, repositorio.idCentro("Norte"))
+        assertEquals("Norte", repositorio.nombreCentro(1))
+        assertEquals(true, runCatching { repositorio.idCentro(" ") }.isFailure)
+    }
 }

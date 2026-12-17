@@ -237,4 +237,39 @@ class RegistroJornadaTest {
         assertTrue(guardadas.isEmpty())
         assertEquals(0, f.muestrasEnLinea)
     }
+
+    @Test
+    fun centroEscrito_seCreaAlGuardarYSugerenciaLoElige() = runTest {
+        coEvery { catalogo.idCentro("Camanchaca Huelmo") } returns 7L
+        observar()
+        viewModel.onCentroChange("Camanchaca Huelmo")
+        assertNull(f.centroId)
+        viewModel.onCentroChange("centro ficticio norte")
+        assertEquals(1L, f.centroId)
+        viewModel.onCentroChange("Camanchaca Huelmo")
+        viewModel.onTrenChange("T1")
+        viewModel.onLineaChange("L1")
+        viewModel.onFotoChange("file:///a.jpg")
+        viewModel.onUrgenteChange(false)
+        viewModel.guardar()
+        io.mockk.coVerify { catalogo.resolver(7L, "T1", "L1") }
+
+        viewModel.siguienteMuestra(otraLinea = false)
+        assertEquals("Camanchaca Huelmo", f.centroNombre)
+        viewModel.seleccionarCentro(1, "Centro Ficticio Norte")
+        assertEquals("Centro Ficticio Norte", f.centroNombre)
+        viewModel.seleccionarCentro(1, "Centro Ficticio Norte")
+        assertEquals(1L, f.centroId)
+    }
+
+    @Test
+    fun alDetectar_llenaElConteoSolo() = runTest {
+        observar()
+        viewModel.onFotoChange("file:///a.jpg")
+        assertEquals("5", f.conteo)
+        assertEquals(5, f.conteoMarcado)
+        viewModel.onConteoChange("7")
+        viewModel.detectarDeNuevo()
+        assertEquals("7", f.conteo)
+    }
 }

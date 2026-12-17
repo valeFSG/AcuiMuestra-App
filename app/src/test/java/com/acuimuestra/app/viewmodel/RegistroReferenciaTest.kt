@@ -69,8 +69,9 @@ class RegistroReferenciaTest {
         assertEquals(4, calibre!!.medidos)
         assertEquals(listOf(50.0, 60.0, 40.0, 50.0), calibre.mediciones.map { it.largoMm })
 
-        vm.usarConteoDetector()
-        assertEquals("7", vm.estado.value.formulario.conteo)
+        assertEquals("7", f.conteo)
+        assertEquals(calibre.promedioMm.toString(), f.calibrePromedioMm)
+        assertEquals(4, f.calibreAplicado!!.medidos)
 
         vm.tocarFotoCalibre(0.2f, 0.15f)
         assertEquals(setOf(0, 4), vm.estado.value.formulario.excluidas)
