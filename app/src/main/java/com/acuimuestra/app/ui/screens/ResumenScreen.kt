@@ -17,6 +17,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.acuimuestra.app.ui.comoFechaHora
 import com.acuimuestra.app.ui.densidadTexto
 import com.acuimuestra.app.ui.components.FotoMuestra
+import com.acuimuestra.app.ui.components.avisosMetodologia
+import com.acuimuestra.app.ui.components.lineasMetodologia
 import com.acuimuestra.app.viewmodel.RegistroViewModel
 
 @Composable
@@ -83,6 +85,12 @@ fun ResumenScreen(
                     e.enTalla?.let { FilaResumen("En talla estimados", miles(it)) }
                 }
                 f.pesoEstimadoG?.let { FilaResumen("Peso estimado por calibre", "${miles(it.toInt())} g") }
+                f.indicadores.let { i ->
+                    lineasMetodologia(i).forEach { (etiqueta, valor) -> FilaResumen(etiqueta, valor) }
+                    avisosMetodologia(i).forEach {
+                        Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
                 FilaResumen(
                     "Fotografía",
                     when {

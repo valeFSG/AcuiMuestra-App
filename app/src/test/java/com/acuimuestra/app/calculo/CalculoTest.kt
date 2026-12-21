@@ -4,6 +4,7 @@ import com.acuimuestra.app.data.model.DatoPeso
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.MuestraResumen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -104,5 +105,25 @@ class CalculoTest {
         assertNull(vacia.porHora)
         assertNull(Jornada.porKg(m(4, 0, "x", 0, null, null, 1000.0, null, null)))
         assertNotNull(Jornada.porKg(m(4, 0, "x", 10, null, null, 1000.0, null, null)))
+    }
+
+    @Test
+    fun metodologia_calculaIndicadores() {
+        assertNull(Metodologia.desviacion(listOf(50.0)))
+        assertEquals(2.0, Metodologia.desviacion(listOf(48.0, 50.0, 52.0))!!, 0.001)
+        assertNull(Metodologia.pesoUnitario(0, 10.0))
+        assertNull(Metodologia.desprendimiento(5, 3))
+        val i = Metodologia.calcular(List(30) { 55.0 }, 80, 100, null, null, null, null)
+        assertEquals(30, i.medidos)
+        assertEquals(20, i.fueraCalibrePct)
+        assertFalse(i.pocosMedidos)
+        assertNull(i.diferenciaPesoPct)
+        assertTrue(Metodologia.calcular(emptyList(), null, null, null, null, null, null).vacio)
+        val g = Metodologia.guardado(12, 52.0, 3.1, 70, 50, 600.0, 10, 130.0, 5)
+        assertEquals(30, g.fueraCalibrePct)
+        assertTrue(g.pocosMedidos)
+        assertEquals(10.0, g.desprendimientoPct!!, 0.001)
+        assertEquals(8, g.diferenciaPesoPct)
+        assertNull(Metodologia.guardado(0, 52.0, 3.1, 70, 50, null, null, null, null).promedioMm)
     }
 }

@@ -32,5 +32,9 @@ data class MuestraDetalle(
     val medicionFoto: String? = null,
     val duracionSeg: Int? = null,
     val pesoEstimadoG: Double? = null,
-    val fotosExtra: String? = null
+    val fotosExtra: String? = null,
+    val sueltos: Int? = null,
+    val individuosPesados: Int? = null,
+    val pesoIndividuosG: Double? = null,
+    val calibreDesvMm: Double? = null
 )

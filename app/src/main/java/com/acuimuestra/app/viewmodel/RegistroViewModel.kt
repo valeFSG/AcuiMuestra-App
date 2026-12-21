@@ -23,6 +23,8 @@ import com.acuimuestra.app.vision.MedicionFoto
 import com.acuimuestra.app.calculo.AjustePeso
 import com.acuimuestra.app.calculo.NombreLinea
 import com.acuimuestra.app.calculo.PesoPorCalibre
+import com.acuimuestra.app.calculo.Indicadores
+import com.acuimuestra.app.calculo.Metodologia
 import com.acuimuestra.app.vision.Medicion
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +37,7 @@ data class Marca(val x: Float, val y: Float)
 
 enum class EstadoGps { INACTIVO, BUSCANDO, LISTO, SIN_SENAL, SIN_PERMISO }
 
-enum class CampoRegistro { CENTRO, TREN, LINEA, FECHA, TRAMO, CONTEO, OBSERVACIONES, CALIBRE, PESO, PESO_TOTAL }
+enum class CampoRegistro { CENTRO, TREN, LINEA, FECHA, TRAMO, CONTEO, OBSERVACIONES, CALIBRE, PESO, PESO_TOTAL, SUELTOS, INDIVIDUOS, PESO_INDIVIDUOS }
 
 data class ParteFoto(val fotoUri: String, val foto: FotoAnalizada?, val conteo: Int, val mediciones: List<Medicion>)
 
@@ -54,6 +56,9 @@ data class FormularioRegistro(
     val calibrePromedioMm: String = "",
     val pesoGramos: String = "",
     val pesoTotalKg: String = "",
+    val sueltos: String = "",
+    val individuosPesados: String = "",
+    val pesoIndividuosG: String = "",
     val errores: Map<CampoRegistro, String> = emptyMap(),
     val guardando: Boolean = false,
     val muestraGuardadaId: Long? = null,
@@ -98,6 +103,16 @@ data class FormularioRegistro(
             ReglasRegistro.aDecimal(pesoTotalKg),
             calibreAplicado?.enTallaPct
         )
+    val indicadores: Indicadores
+        get() = Metodologia.calcular(
+            calibreAplicado?.mediciones?.map { it.largoMm }.orEmpty(),
+            calibreAplicado?.enTallaPct,
+            conteo.trim().toIntOrNull(),
+            ReglasRegistro.aDecimal(pesoGramos),
+            individuosPesados.trim().toIntOrNull(),
+            ReglasRegistro.aDecimal(pesoIndividuosG),
+            sueltos.trim().toIntOrNull()
+        )
 }
 
 data class RegistroUiState(
@@ -112,6 +127,7 @@ object ReglasRegistro {
 
     const val MAX_PESO_G = 10_000.0
     const val MAX_PESO_TOTAL_KG = 100_000.0
+    const val MAX_INDIVIDUOS = 500
 
     const val MAX_CALIBRE_MM = 150.0
     const val MAX_NOMBRE = 40
@@ -130,6 +146,35 @@ object ReglasRegistro {
         CampoRegistro.CALIBRE -> decimalOpcional(f.calibrePromedioMm, MAX_CALIBRE_MM, "mm")
         CampoRegistro.PESO -> decimalOpcional(f.pesoGramos, MAX_PESO_G, "g")
         CampoRegistro.PESO_TOTAL -> decimalOpcional(f.pesoTotalKg, MAX_PESO_TOTAL_KG, "kg")
+        CampoRegistro.SUELTOS -> sueltos(f)
+        CampoRegistro.INDIVIDUOS -> individuos(f)
+        CampoRegistro.PESO_INDIVIDUOS -> pesoIndividuos(f)
+    }
+
+    private fun sueltos(f: FormularioRegistro): String? {
+        if (f.sueltos.isBlank()) return null
+        val n = f.sueltos.trim().toIntOrNull() ?: return "Ingresa un número entero"
+        val total = f.conteo.trim().toIntOrNull()
+        return when {
+            n < 0 -> "No puede ser negativo"
+            total != null && n > total -> "No pueden ser más que el conteo ($total)"
+            else -> null
+        }
+    }
+
+    private fun individuos(f: FormularioRegistro): String? {
+        if (f.individuosPesados.isBlank()) return if (f.pesoIndividuosG.isNotBlank()) "¿Cuántos pesaste?" else null
+        val n = f.individuosPesados.trim().toIntOrNull() ?: return "Ingresa un número entero"
+        return when {
+            n <= 0 -> "Debe ser mayor a 0"
+            n > MAX_INDIVIDUOS -> "Máximo $MAX_INDIVIDUOS"
+            else -> null
+        }
+    }
+
+    private fun pesoIndividuos(f: FormularioRegistro): String? {
+        if (f.pesoIndividuosG.isBlank()) return if (f.individuosPesados.isNotBlank()) "Escribe cuánto pesaron" else null
+        return decimalOpcional(f.pesoIndividuosG, MAX_PESO_G, "g")
     }
 
     private fun nombre(valor: String, que: String): String? = when {
@@ -272,6 +317,9 @@ class RegistroViewModel(
     fun onUrgenteChange(valor: Boolean) = formulario.update { it.copy(urgente = valor, errorGeneral = null) }
     fun onPesoChange(valor: String) = actualizar(CampoRegistro.PESO) { it.copy(pesoGramos = valor) }
     fun onPesoTotalChange(valor: String) = actualizar(CampoRegistro.PESO_TOTAL) { it.copy(pesoTotalKg = valor) }
+    fun onSueltosChange(valor: String) = actualizar(CampoRegistro.SUELTOS) { it.copy(sueltos = valor) }
+    fun onIndividuosChange(valor: String) = actualizar(CampoRegistro.INDIVIDUOS) { it.copy(individuosPesados = valor) }
+    fun onPesoIndividuosChange(valor: String) = actualizar(CampoRegistro.PESO_INDIVIDUOS) { it.copy(pesoIndividuosG = valor) }
     fun onFotoChange(uri: String?) {
         if (uri == formulario.value.fotoUri) return
         formulario.update {
@@ -461,7 +509,8 @@ class RegistroViewModel(
     )
 
     fun validarConteo(): Boolean = validarCampos(
-        listOf(CampoRegistro.CONTEO, CampoRegistro.OBSERVACIONES, CampoRegistro.CALIBRE, CampoRegistro.PESO, CampoRegistro.PESO_TOTAL)
+        listOf(CampoRegistro.CONTEO, CampoRegistro.OBSERVACIONES, CampoRegistro.CALIBRE, CampoRegistro.PESO, CampoRegistro.PESO_TOTAL,
+            CampoRegistro.SUELTOS, CampoRegistro.INDIVIDUOS, CampoRegistro.PESO_INDIVIDUOS)
     )
 
     fun guardar() {
@@ -513,6 +562,10 @@ class RegistroViewModel(
                         calibreMaxMm = aplicado?.maximoMm,
                         enTallaPct = aplicado?.enTallaPct,
                         pesoTotalKg = ReglasRegistro.aDecimal(f.pesoTotalKg),
+                        sueltos = f.sueltos.trim().toIntOrNull(),
+                        individuosPesados = f.individuosPesados.trim().toIntOrNull(),
+                        pesoIndividuosG = ReglasRegistro.aDecimal(f.pesoIndividuosG),
+                        calibreDesvMm = aplicado?.let { a -> Metodologia.desviacion(a.mediciones.map { it.largoMm }) },
                         medicionFoto = if (aplicado != null && fotoMedida != null) MedicionFoto.codificar(fotoMedida, medicionesPrincipal) else null,
                         conteoMarcado = f.conteoMarcado,
                         latitud = f.posicion?.latitud,
