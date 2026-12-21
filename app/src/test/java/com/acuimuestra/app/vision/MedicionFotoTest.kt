@@ -18,10 +18,13 @@ class MedicionFotoTest {
         assertEquals(0.1f, leidas[0].x1, 0.0001f)
         assertEquals(0.3f, leidas[0].y2, 0.0001f)
         assertEquals(50.0, leidas[0].largoMm, 0.0)
-        assertEquals(Rango.EN_TALLA, leidas[0].rango)
+        assertEquals(Rango.EN_TALLA, leidas[0].rango(50))
+        assertEquals(Rango.CHICO, leidas[0].rango(55))
         assertEquals(80.0, leidas[1].largoMm, 0.0)
-        assertEquals(Rango.GRANDE, leidas[1].rango)
-        assertEquals(listOf(0, 0, 1, 1), MedicionFoto.distribucion(leidas))
+        assertEquals(Rango.EN_TALLA, leidas[1].rango(55))
+        assertEquals(listOf(0, 1, 0, 1), MedicionFoto.distribucion(leidas, 55))
+        assertEquals(listOf("< 35", "35–45", "45–55", "≥ 55"), AnalisisFoto.etiquetasRango(45))
+        assertEquals(50, AnalisisFoto.tallaGuardada(null))
     }
 
     @Test
@@ -36,9 +39,9 @@ class MedicionFotoTest {
     fun mediciones_respetaExcluidasYRangos() {
         assertEquals(1, AnalisisFoto.mediciones(foto, 50.0, setOf(0)).size)
         assertTrue(AnalisisFoto.mediciones(foto, 0.0, emptySet()).isEmpty())
-        assertEquals(Rango.CHICO, AnalisisFoto.rango(49.9))
-        assertEquals(0, AnalisisFoto.indiceRango(39.9))
-        assertEquals(3, AnalisisFoto.indiceRango(60.1))
+        assertEquals(Rango.CHICO, AnalisisFoto.rango(49.9, 50))
+        assertEquals(0, AnalisisFoto.indiceRango(39.9, 50))
+        assertEquals(3, AnalisisFoto.indiceRango(60.1, 50))
         assertNull(AnalisisFoto.resumir(emptyList()))
     }
 

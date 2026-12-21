@@ -74,6 +74,7 @@ data class FormularioRegistro(
     val calibreFoto: Calibre? = null,
     val excluidas: Set<Int> = emptySet(),
     val cmEscala: Double = AnalisisFoto.CM_CUADRO,
+    val tallaCosechaMm: Int = AnalisisFoto.TALLA_COSECHA_MM,
     val calibreAplicado: Calibre? = null,
     val urgente: Boolean? = null,
     val partes: List<ParteFoto> = emptyList(),
@@ -111,7 +112,8 @@ data class FormularioRegistro(
             ReglasRegistro.aDecimal(pesoGramos),
             individuosPesados.trim().toIntOrNull(),
             ReglasRegistro.aDecimal(pesoIndividuosG),
-            sueltos.trim().toIntOrNull()
+            sueltos.trim().toIntOrNull(),
+            tramoCm.trim().toIntOrNull()
         )
 }
 
@@ -128,6 +130,8 @@ object ReglasRegistro {
     const val MAX_PESO_G = 10_000.0
     const val MAX_PESO_TOTAL_KG = 100_000.0
     const val MAX_INDIVIDUOS = 500
+    const val MIN_TALLA = 20
+    const val MAX_TALLA = 120
 
     const val MAX_CALIBRE_MM = 150.0
     const val MAX_NOMBRE = 40
@@ -227,6 +231,29 @@ class RegistroViewModel(
 
     init {
         cargarUltimaUbicacion()
+        cargarTalla()
+    }
+
+    private val talla get() = formulario.value.tallaCosechaMm
+
+    private fun cargarTalla() {
+        val fuente = memoria ?: return
+        viewModelScope.launch {
+            val mm = runCatching { fuente.tallaCosecha() }.getOrNull() ?: return@launch
+            onTallaCosechaChange(mm, recordar = false)
+        }
+    }
+
+    fun onTallaCosechaChange(mm: Int, recordar: Boolean = true) {
+        val valor = mm.coerceIn(ReglasRegistro.MIN_TALLA, ReglasRegistro.MAX_TALLA)
+        formulario.update {
+            it.copy(
+                tallaCosechaMm = valor,
+                calibreFoto = it.calibreFoto?.let { c -> AnalisisFoto.resumir(c.mediciones, valor) },
+                calibreAplicado = it.calibreAplicado?.let { c -> AnalisisFoto.resumir(c.mediciones, valor) }
+            )
+        }
+        if (recordar) memoria?.let { m -> viewModelScope.launch { runCatching { m.recordarTallaCosecha(valor) } } }
     }
 
     private fun cargarUltimaUbicacion() {
@@ -326,7 +353,7 @@ class RegistroViewModel(
             it.copy(
                 fotoUri = uri, marcas = emptyList(), conteoMarcado = null, errorGeneral = null,
                 fotoAnalizada = null, puntosEscala = emptyList(), calibreFoto = null, detectando = false,
-                excluidas = emptySet(), calibreAplicado = AnalisisFoto.resumir(it.partes.flatMap { p -> p.mediciones })
+                excluidas = emptySet(), calibreAplicado = AnalisisFoto.resumir(it.partes.flatMap { p -> p.mediciones }, it.tallaCosechaMm)
             )
         }
         if (uri != null) detectar(uri)
@@ -351,8 +378,8 @@ class RegistroViewModel(
                     val calibre = resultado?.let { calcularCalibre(it, emptyList(), excluidas, actual.cmEscala) }
                     val total = actual.conteoPartes + marcas.size
                     val llenarConteo = actual.conteo.isBlank() && marcas.isNotEmpty()
-                    val aplicado = if (calibre != null) AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones } + calibre.mediciones)
-                    else AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones })
+                    val aplicado = if (calibre != null) AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones } + calibre.mediciones, actual.tallaCosechaMm)
+                    else AnalisisFoto.resumir(actual.partes.flatMap { p -> p.mediciones }, actual.tallaCosechaMm)
                     actual.copy(
                         detectando = false,
                         fotoAnalizada = resultado,
@@ -426,7 +453,7 @@ class RegistroViewModel(
     fun usarCalibre() {
         val f = formulario.value
         val actual = f.calibreFoto ?: return
-        val calibre = AnalisisFoto.resumir(f.partes.flatMap { it.mediciones } + actual.mediciones) ?: return
+        val calibre = AnalisisFoto.resumir(f.partes.flatMap { it.mediciones } + actual.mediciones, f.tallaCosechaMm) ?: return
         formulario.update { it.copy(calibreAplicado = calibre) }
         onCalibreChange(calibre.promedioMm.toString())
     }
@@ -441,7 +468,7 @@ class RegistroViewModel(
             puntos.isEmpty() -> foto.pxPorCmReferencia
             else -> null
         } ?: return null
-        return AnalisisFoto.calibre(foto, escala, excluidas)
+        return AnalisisFoto.calibre(foto, escala, excluidas, talla)
     }
 
     fun validarFoto(): Boolean {
@@ -486,7 +513,7 @@ class RegistroViewModel(
                 puntosEscala = emptyList(), calibreFoto = null, excluidas = emptySet(),
                 conteo = if (total > 0) total.toString() else it.conteo,
                 conteoMarcado = if (total > 0) total else it.conteoMarcado,
-                calibreAplicado = AnalisisFoto.resumir(partes.flatMap { p -> p.mediciones }),
+                calibreAplicado = AnalisisFoto.resumir(partes.flatMap { p -> p.mediciones }, talla),
                 errores = it.errores - CampoRegistro.CONTEO
             )
         }
@@ -498,7 +525,7 @@ class RegistroViewModel(
         val partes = actual.partes.dropLast(1)
         actual.copy(
             partes = partes,
-            calibreAplicado = AnalisisFoto.resumir(partes.flatMap { it.mediciones } + actual.calibreFoto?.mediciones.orEmpty())
+            calibreAplicado = AnalisisFoto.resumir(partes.flatMap { it.mediciones } + actual.calibreFoto?.mediciones.orEmpty(), talla)
         )
     }
 
@@ -566,6 +593,7 @@ class RegistroViewModel(
                         individuosPesados = f.individuosPesados.trim().toIntOrNull(),
                         pesoIndividuosG = ReglasRegistro.aDecimal(f.pesoIndividuosG),
                         calibreDesvMm = aplicado?.let { a -> Metodologia.desviacion(a.mediciones.map { it.largoMm }) },
+                        tallaCosechaMm = f.tallaCosechaMm,
                         medicionFoto = if (aplicado != null && fotoMedida != null) MedicionFoto.codificar(fotoMedida, medicionesPrincipal) else null,
                         conteoMarcado = f.conteoMarcado,
                         latitud = f.posicion?.latitud,
@@ -611,6 +639,7 @@ class RegistroViewModel(
             pesoTotalKg = f.pesoTotalKg,
             cmEscala = f.cmEscala,
             metaPorLinea = f.metaPorLinea,
+            tallaCosechaMm = f.tallaCosechaMm,
             muestrasEnLinea = f.muestrasEnLinea,
             lineaContada = f.lineaContada,
             ajustePeso = f.ajustePeso,

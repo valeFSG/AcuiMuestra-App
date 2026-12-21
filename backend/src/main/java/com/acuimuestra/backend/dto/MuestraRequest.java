@@ -40,5 +40,6 @@ public record MuestraRequest(
         @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
         @DecimalMax(value = "10000", message = "Debe ser menor o igual a 10000 g") Double pesoIndividuosG,
         @DecimalMin(value = "0", message = "Desviación inválida")
-        @DecimalMax(value = "150", message = "Desviación inválida") Double calibreDesvMm
+        @DecimalMax(value = "150", message = "Desviación inválida") Double calibreDesvMm,
+        @Min(value = 10, message = "Talla inválida") @Max(value = 150, message = "Talla inválida") Integer tallaCosechaMm
 ) {}

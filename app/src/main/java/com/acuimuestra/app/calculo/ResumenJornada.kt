@@ -12,7 +12,8 @@ data class FilaLinea(
     val calibreMm: Double?,
     val enTallaPct: Int?,
     val porKg: Int?,
-    val tiempoSeg: Int?
+    val tiempoSeg: Int?,
+    val kgPorMetro: Double? = null
 )
 
 data class ResumenJornada(
@@ -43,7 +44,8 @@ object Jornada {
             promedio(lista.mapNotNull { it.calibrePromedioMm })?.let { Math.round(it * 10) / 10.0 },
             promedio(lista.mapNotNull { it.enTallaPct?.toDouble() })?.roundToInt(),
             promedio(lista.mapNotNull(::porKg))?.roundToInt(),
-            promedio(lista.mapNotNull { it.duracionSeg?.toDouble() })?.roundToInt()
+            promedio(lista.mapNotNull { it.duracionSeg?.toDouble() })?.roundToInt(),
+            promedio(lista.mapNotNull { Metodologia.kgPorMetro(it.pesoGramos, it.tramoCm) })?.let { Math.round(it * 100) / 100.0 }
         )
     }
 

@@ -45,6 +45,7 @@ import com.acuimuestra.app.ui.comoFechaHora
 import com.acuimuestra.app.ui.densidadTexto
 import com.acuimuestra.app.ui.components.FotoMuestra
 import com.acuimuestra.app.ui.components.FotoCalibrada
+import com.acuimuestra.app.vision.AnalisisFoto
 import com.acuimuestra.app.vision.MedicionFoto
 import com.acuimuestra.app.calculo.duracionTexto
 import com.acuimuestra.app.ui.theme.AzulPrincipal
@@ -100,7 +101,7 @@ fun DetalleScreen(
                     val fotoCalibre = muestra.fotoUri
                     if (fotoCalibre != null && !muestra.medicionFoto.isNullOrBlank()) {
                         Seccion("Calibre de cada chorito") {
-                            FotoCalibrada(fotoCalibre, muestra.medicionFoto, Modifier.fillMaxWidth().height(380.dp))
+                            FotoCalibrada(fotoCalibre, muestra.medicionFoto, AnalisisFoto.tallaGuardada(muestra.tallaCosechaMm), Modifier.fillMaxWidth().height(380.dp))
                         }
                     }
 
@@ -303,7 +304,7 @@ private fun Metricas(muestra: MuestraDetalle) {
         val estimacion = MedicionFoto.estimar(muestra.conteo, muestra.pesoGramos ?: muestra.pesoEstimadoG, muestra.pesoTotalKg, muestra.enTallaPct)
         if (muestra.enTallaPct != null || estimacion != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Metrica("En talla", muestra.enTallaPct?.toString() ?: "—", "%", modifier = Modifier.weight(1f))
+                Metrica("En talla ≥ ${AnalisisFoto.tallaGuardada(muestra.tallaCosechaMm)} mm", muestra.enTallaPct?.toString() ?: "—", "%", modifier = Modifier.weight(1f))
                 Metrica("Por kilo", estimacion?.porKg?.toString() ?: "—", "choritos", modifier = Modifier.weight(1f))
             }
         }

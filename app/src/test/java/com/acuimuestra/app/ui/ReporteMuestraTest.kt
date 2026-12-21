@@ -15,7 +15,7 @@ class ReporteMuestraTest {
     fun muestraPendiente_incluyeTodasSusCaracteristicas() {
         val s = ReporteMuestra.secciones(Datos.detalle())
 
-        assertEquals(listOf("Identificación", "Ubicación", "Medición", "Estimación por peso", "Responsables"), s.map { it.titulo })
+        assertEquals(listOf("Identificación", "Ubicación", "Medición", "Indicadores del muestreo", "Estimación por peso", "Responsables"), s.map { it.titulo })
         assertEquals("154", dato(s, "Choritos por kg"))
         assertEquals("Centro Ficticio Sur", dato(s, "Centro de cultivo"))
         assertEquals("Tren 1 · Línea 2", dato(s, "Tren · Línea"))
@@ -54,8 +54,8 @@ class ReporteMuestraTest {
         )
         val s = ReporteMuestra.secciones(m)
 
-        assertEquals("75 %", dato(s, "En talla (50–60 mm)"))
-        assertEquals("< 40: 0 · 40–50: 1 · 50–60: 3 · > 60: 0 (4 medidos)", dato(s, "Calibre por rango (mm)"))
+        assertEquals("75 %", dato(s, "En talla (≥ 50 mm)"))
+        assertEquals("5,0 cm (50 mm, según cliente)", dato(s, "Talla de cosecha"))
         assertEquals("40", dato(s, "Choritos por kg"))
         assertTrue(dato(s, "Total estimado").startsWith("10000 choritos en 250"))
         assertEquals("7500 choritos", dato(s, "En talla estimados"))

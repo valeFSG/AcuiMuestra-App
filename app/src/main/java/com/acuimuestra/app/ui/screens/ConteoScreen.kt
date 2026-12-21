@@ -154,10 +154,10 @@ fun ConteoScreen(
                             }
                             (f.calibreAplicado ?: f.calibreFoto)?.let { c ->
                                 Text(
-                                    "Calibre de ${c.medidos} choritos: ${c.promedioMm} mm promedio (${c.minimoMm}–${c.maximoMm} mm) · ${c.enTallaPct} % en talla",
+                                    "Calibre de ${c.medidos} choritos: ${c.promedioMm} mm promedio (${c.minimoMm}–${c.maximoMm} mm) · ${c.enTallaPct} % en talla (≥ ${c.tallaMm} mm)",
                                     style = MaterialTheme.typography.bodySmall
                                 )
-                                LeyendaCalibre(c.distribucion)
+                                LeyendaCalibre(c.distribucion, c.tallaMm)
                             }
                             Text(
                                 "Revisa las marcas en el conteo asistido: agrega los que falten o quita los que sobren.",
@@ -287,7 +287,7 @@ fun ConteoScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        f.estimacion?.let { e -> TarjetaEstimacion(e, f.calibreAplicado?.enTallaPct) }
+        f.estimacion?.let { e -> TarjetaEstimacion(e, f.calibreAplicado?.enTallaPct, f.tallaCosechaMm) }
 
         Text("Peso por unidad y desprendimiento", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -357,7 +357,7 @@ private fun CampoNumero(
     )
 }
 @Composable
-fun TarjetaEstimacion(e: Estimacion, enTallaPct: Int?) {
+fun TarjetaEstimacion(e: Estimacion, enTallaPct: Int?, tallaMm: Int) {
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -370,7 +370,7 @@ fun TarjetaEstimacion(e: Estimacion, enTallaPct: Int?) {
             }
             when {
                 e.enTalla != null -> Text(
-                    "En talla (50–60 mm): ${miles(e.enTalla)} choritos · $enTallaPct %",
+                    "En talla (≥ $tallaMm mm): ${miles(e.enTalla)} choritos · $enTallaPct %",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )

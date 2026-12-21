@@ -115,7 +115,7 @@ fun MedirCalibre(
                             "dos líneas de la placa o una tarjeta. No toques un chorito. Pellizca para ampliar."
                         puntos.size == 1 -> "Ahora toca el otro extremo."
                         else -> calibre?.let {
-                            "${it.medidos} medidos · Mín ${it.minimoMm} · Máx ${it.maximoMm} mm · ${it.enTallaPct} % en talla 50–60 mm. " +
+                            "${it.medidos} medidos · Mín ${it.minimoMm} · Máx ${it.maximoMm} mm · ${it.enTallaPct} % en talla (≥ ${it.tallaMm} mm). " +
                                 "Toca un chorito para quitarlo o devolverlo; toca fuera para marcar de nuevo."
                         } ?: "No se pudo calcular: marca dos puntos más separados."
                     },
@@ -180,6 +180,7 @@ fun MedirCalibre(
                 calibre?.let {
                     LeyendaCalibre(
                         it.distribucion,
+                        it.tallaMm,
                         Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                         colorTexto = Color.White
                     )
@@ -206,7 +207,7 @@ fun MedirCalibre(
                         val limites = zoom.transformedContentBounds
                         if (limites.width <= 0f) return@Canvas
                         if (calibre != null) {
-                            dibujarMedidas(limites, medidas, medidor, quitadas)
+                            dibujarMedidas(limites, medidas, medidor, quitadas, calibre.tallaMm)
                         } else {
                             val ex = limites.width / foto.ancho
                             val ey = limites.height / foto.alto

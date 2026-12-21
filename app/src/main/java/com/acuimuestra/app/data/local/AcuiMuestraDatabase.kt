@@ -61,6 +61,7 @@ abstract class AcuiMuestraDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE muestras ADD COLUMN individuosPesados INTEGER")
                 db.execSQL("ALTER TABLE muestras ADD COLUMN pesoIndividuosG REAL")
                 db.execSQL("ALTER TABLE muestras ADD COLUMN calibreDesvMm REAL")
+                db.execSQL("ALTER TABLE muestras ADD COLUMN tallaCosechaMm INTEGER")
             }
         }
 

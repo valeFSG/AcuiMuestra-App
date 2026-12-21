@@ -31,6 +31,9 @@ import com.acuimuestra.app.vision.MedidaGuardada
 import com.acuimuestra.app.vision.Rango
 import com.acuimuestra.app.calculo.duracionTexto
 import java.io.File
+import com.acuimuestra.app.calculo.EstadoTalla
+import com.acuimuestra.app.calculo.Interpretacion
+import com.acuimuestra.app.ui.documento.Paleta
 import com.acuimuestra.app.ui.documento.Documento
 import com.acuimuestra.app.ui.documento.Estilo
 import com.acuimuestra.app.ui.documento.Kpi
@@ -49,6 +52,7 @@ object ReporteMuestra {
         val ia = m.analisis
         val medidas = MedicionFoto.decodificar(m.medicionFoto)
         val estimacion = MedicionFoto.estimar(m.conteo, m.pesoGramos ?: m.pesoEstimadoG, m.pesoTotalKg, m.enTallaPct)
+        val talla = AnalisisFoto.tallaGuardada(m.tallaCosechaMm)
         return listOfNotNull(
             SeccionReporte(
                 "Identificación", listOf(
@@ -76,11 +80,9 @@ object ReporteMuestra {
                     "Calibre promedio" to (m.calibrePromedioMm?.let { "${decimal(it)} mm" } ?: "No registrado"),
                     if (m.calibreMinMm != null && m.calibreMaxMm != null)
                         "Calibre mín – máx" to "${decimal(m.calibreMinMm)} – ${decimal(m.calibreMaxMm)} mm" else null,
-                    m.enTallaPct?.let { "En talla (50–60 mm)" to "$it %" },
-                    medidas.takeIf { it.isNotEmpty() }?.let { lista ->
-                        "Calibre por rango (mm)" to AnalisisFoto.RANGOS.zip(MedicionFoto.distribucion(lista))
-                            .joinToString(" · ") { (rango, n) -> "$rango: $n" } + " (${lista.size} medidos)"
-                    },
+                    "Talla de cosecha" to "${decimal(talla / 10.0)} cm ($talla mm, según cliente)",
+                    m.enTallaPct?.let { "En talla (≥ $talla mm)" to "$it %" },
+                    m.calibreDesvMm?.let { "Desviación estándar" to "${decimal(it)} mm" },
                     "Peso muestra" to (m.pesoGramos?.let { "${decimal(it)} g" } ?: "No registrado"),
                     m.pesoEstimadoG?.let { "Peso estimado por calibre" to "${decimal(it)} g" },
                     m.duracionSeg?.let { "Tiempo de registro" to duracionTexto(it) },
@@ -89,7 +91,7 @@ object ReporteMuestra {
                 )
             ),
             m.indicadores().let { i ->
-                val lineas = lineasMetodologia(i) + avisosMetodologia(i).map { "Aviso" to it }
+                val lineas = lineasMetodologia(i).filter { it.first != "Talla promedio" && it.first != "Individuos medidos" }
                 if (lineas.isEmpty()) null else SeccionReporte("Indicadores del muestreo", lineas)
             },
             estimacion?.let { e ->
@@ -133,7 +135,20 @@ object ReporteMuestra {
 
     private fun decimal(valor: Double) = String.format(Locale.forLanguageTag("es-CL"), "%.1f", valor)
 
-    const val LEYENDA_CALIBRE = "Recuadro verde: en talla (50–60 mm); amarillo: bajo talla (< 50 mm); rojo: sobre talla (> 60 mm). La cifra indica el largo en mm."
+    fun leyendaCalibre(tallaMm: Int) =
+        "Recuadro verde: alcanza la talla de cosecha (≥ $tallaMm mm); amarillo: bajo talla. La cifra indica el largo en mm."
+
+    val GLOSARIO = listOf(
+        "Talla de cosecha" to "Largo mínimo que pide el cliente. Los choritos de ese largo o más cuentan como \"en talla\".",
+        "Calibre promedio" to "Largo promedio de los choritos medidos en la foto, en milímetros.",
+        "% en talla" to "Porcentaje de choritos medidos que alcanzan la talla de cosecha.",
+        "Desviación estándar" to "Cuánto varían los largos entre sí. Un valor bajo indica una línea pareja.",
+        "Choritos por kg" to "Cuántos choritos hay en un kilo. Mientras menor es el número, más grandes son.",
+        "Desprendimiento" to "Porcentaje de choritos que venían sueltos en la muestra.",
+        "Variación del calibre (CV)" to "Desviación dividida por el promedio. Mientras más bajo, más parejo es el calibre de la cuelga.",
+        "Rendimiento" to "Kilos de chorito por metro de cuelga, calculado con el peso de la muestra y el tramo muestreado.",
+        "Densidad" to "Choritos por metro de cuelga, según el tramo muestreado."
+    )
 
     fun maquetar(m: MuestraDetalle, medir: (String, Estilo) -> Float, generado: String, foto: Pair<Int, Int>?): List<List<Op>> {
         val d = Documento(
@@ -141,24 +156,42 @@ object ReporteMuestra {
             "N° ${codigoMuestra(m.uuid)} · ${m.fechaHora.comoFechaHora()}",
             generado, medir
         )
+        val talla = AnalisisFoto.tallaGuardada(m.tallaCosechaMm)
+        val medidas = MedicionFoto.decodificar(m.medicionFoto)
         val i = m.indicadores()
-        d.kpis(listOfNotNull(
-            Kpi("Conteo", "${m.conteo}", "ind."),
-            Kpi("Densidad", densidadTexto(m.conteo, m.tramoCm).removeSuffix(" ind/m"), "ind/m"),
-            Kpi("Calibre promedio", m.calibrePromedioMm?.let { decimal(it) } ?: "—", "mm"),
-            Kpi("En talla", m.enTallaPct?.toString() ?: "—", "%")
+        val porKg = (m.pesoGramos ?: m.pesoEstimadoG)?.takeIf { it > 0 && m.conteo > 0 }?.let { Math.round(m.conteo / (it / 1000.0)).toInt() }
+        val diag = Interpretacion.muestra(talla, m.calibrePromedioMm, m.enTallaPct, medidas.size.takeIf { it > 0 }, m.conteo, porKg, i)
+        val (color, fondo) = coloresEstado(diag.estado)
+        d.conclusion("${m.lineaNombre} (${m.trenNombre}) — ${diag.titulo}", color, fondo, diag.frases, diag.avisos)
+        d.kpis(listOf(
+            Kpi("Conteo", "${m.conteo}", "choritos"),
+            Kpi("Calibre promedio", m.calibrePromedioMm?.let { decimal(it / 10) } ?: "—", "cm"),
+            Kpi("En talla ≥ ${decimal(talla / 10.0)} cm", m.enTallaPct?.toString() ?: "—", "%"),
+            Kpi("Choritos por kg", porKg?.toString() ?: "—")
         ))
+        if (medidas.isNotEmpty()) {
+            d.seccion("Distribución de tallas", 120f)
+            d.barras(AnalisisFoto.etiquetasRango(talla).map { "$it mm" }, MedicionFoto.distribucion(medidas, talla), COLORES_RANGO)
+        }
         if (foto != null) {
-            d.figura(1, foto.first, foto.second, ALTO_FOTO, "Fotografía de la muestra con el calibre de cada individuo. $LEYENDA_CALIBRE")
+            d.figura(1, foto.first, foto.second, ALTO_FOTO, "Fotografía de la muestra con el largo de cada chorito. ${leyendaCalibre(talla)}")
         }
         secciones(m).forEach { s ->
             d.seccion(s.titulo, minOf(40f + s.datos.size * 22f, 260f))
-            d.datos(s.datos.filter { it.first != "Aviso" })
-            s.datos.filter { it.first == "Aviso" }.forEach { d.alerta(it.second) }
+            d.datos(s.datos)
         }
-        if (i.vacio && m.pesoGramos == null) d.nota("Sin datos de peso ni desprendimiento registrados para esta muestra.")
+        d.seccion("Cómo leer este informe", 120f)
+        d.datos(GLOSARIO)
         d.firmas(listOf("Operador de muestreo" to m.operadorNombre, "Supervisor" to (m.revisorNombre ?: " ")))
         return d.cerrar()
+    }
+
+    val COLORES_RANGO = listOf(Paleta.BAJO, Paleta.BAJO, Paleta.BIEN, Paleta.BIEN)
+
+    fun coloresEstado(e: EstadoTalla): Pair<Int, Int> = when (e) {
+        EstadoTalla.EN_TALLA -> Paleta.BIEN to Paleta.FONDO_BIEN
+        EstadoTalla.BAJO_TALLA -> Paleta.BAJO to Paleta.FONDO_BAJO
+        EstadoTalla.SIN_CALIBRE -> Paleta.NEUTRO to Paleta.FONDO_NEUTRO
     }
 
     fun generar(context: Context, m: MuestraDetalle): File {
@@ -168,25 +201,21 @@ object ReporteMuestra {
         try {
             return PdfAndroid.escribir(context, paginas, archivo, mapOf(1 to { c: Canvas, r: RectF ->
                 foto?.let { c.drawBitmap(it, null, r, Paint(Paint.FILTER_BITMAP_FLAG)) }
-                dibujarCalibres(c, r, MedicionFoto.decodificar(m.medicionFoto))
+                dibujarCalibres(c, r, MedicionFoto.decodificar(m.medicionFoto), AnalisisFoto.tallaGuardada(m.tallaCosechaMm))
             }))
         } finally {
             foto?.recycle()
         }
     }
 
-    private const val ALTO_FOTO = 300f
+    private const val ALTO_FOTO = 330f
 
-    internal fun dibujarCalibres(lienzo: Canvas, area: RectF, medidas: List<MedidaGuardada>) {
+    internal fun dibujarCalibres(lienzo: Canvas, area: RectF, medidas: List<MedidaGuardada>, tallaMm: Int) {
         val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f }
         val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC05131F.toInt() }
         val texto = pincel(6.5f, 0, true)
         medidas.forEach { m ->
-            val color = when (m.rango) {
-                Rango.CHICO -> 0xFFFFC857.toInt()
-                Rango.EN_TALLA -> 0xFF2EE6C5.toInt()
-                Rango.GRANDE -> 0xFFFF6B6B.toInt()
-            }
+            val color = if (m.rango(tallaMm) == Rango.EN_TALLA) 0xFF2EE6C5.toInt() else 0xFFFFC857.toInt()
             val caja = RectF(
                 area.left + m.x1 * area.width(), area.top + m.y1 * area.height(),
                 area.left + m.x2 * area.width(), area.top + m.y2 * area.height()

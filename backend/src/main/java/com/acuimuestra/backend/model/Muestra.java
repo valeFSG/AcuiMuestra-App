@@ -91,6 +91,8 @@ public class Muestra {
 
     private Double calibreDesvMm;
 
+    private Integer tallaCosechaMm;
+
     private Integer iaChoritos;
 
     private Integer iaCholgas;
@@ -199,6 +201,8 @@ public class Muestra {
     public void setPesoIndividuosG(Double pesoIndividuosG) { this.pesoIndividuosG = pesoIndividuosG; }
     public Double getCalibreDesvMm() { return calibreDesvMm; }
     public void setCalibreDesvMm(Double calibreDesvMm) { this.calibreDesvMm = calibreDesvMm; }
+    public Integer getTallaCosechaMm() { return tallaCosechaMm; }
+    public void setTallaCosechaMm(Integer tallaCosechaMm) { this.tallaCosechaMm = tallaCosechaMm; }
 
     public Double getPesoEstimadoG() { return pesoEstimadoG; }
     public void setPesoEstimadoG(Double pesoEstimadoG) { this.pesoEstimadoG = pesoEstimadoG; }

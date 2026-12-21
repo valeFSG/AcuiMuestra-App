@@ -57,6 +57,7 @@ class RegistroDetectorTest {
         viewModel = crear(object : DetectorChoritosLocal {
             override suspend fun analizar(fotoUri: String) = respuesta(fotoUri)
         })
+        viewModel.onTallaCosechaChange(50)
     }
 
     private fun crear(detector: DetectorChoritosLocal?) = RegistroViewModel(
