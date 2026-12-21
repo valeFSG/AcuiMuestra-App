@@ -38,7 +38,7 @@ class MuestraUrgenciaTest {
 
     private static MuestraRequest pedido(Boolean urgente) {
         return new MuestraRequest("m-1", "Centro Norte", "Tren 1", "Línea 1", 20, 30, null, null, null,
-                1_000L, true, null, null, null, null, null, urgente, null, null, null, null, null, null, null);
+                1_000L, true, null, null, null, null, null, urgente, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     @Test

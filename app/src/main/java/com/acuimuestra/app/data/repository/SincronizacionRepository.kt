@@ -98,6 +98,10 @@ class SincronizacionRepository(
             medicionFoto = remota.medicionFoto ?: local?.medicionFoto,
             duracionSeg = remota.duracionSeg ?: local?.duracionSeg,
             pesoEstimadoG = remota.pesoEstimadoG ?: local?.pesoEstimadoG,
+            sueltos = remota.sueltos ?: local?.sueltos,
+            individuosPesados = remota.individuosPesados ?: local?.individuosPesados,
+            pesoIndividuosG = remota.pesoIndividuosG ?: local?.pesoIndividuosG,
+            calibreDesvMm = remota.calibreDesvMm ?: local?.calibreDesvMm,
             fotosExtra = local?.fotosExtra,
             pesoGramos = remota.pesoGramos,
             estado = remota.estado,
@@ -181,5 +185,9 @@ fun MuestraPendiente.aEnvio() = MuestraEnvio(
     medicionFoto = muestra.medicionFoto,
     duracionSeg = muestra.duracionSeg,
     pesoEstimadoG = muestra.pesoEstimadoG,
+    sueltos = muestra.sueltos,
+    individuosPesados = muestra.individuosPesados,
+    pesoIndividuosG = muestra.pesoIndividuosG,
+    calibreDesvMm = muestra.calibreDesvMm,
     urgente = muestra.urgente
 )

@@ -23,9 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.acuimuestra.app.calculo.duracionTexto
-import com.acuimuestra.app.ui.ExportadorCsv
 import com.acuimuestra.app.ui.ReporteJornada
-import com.acuimuestra.app.ui.compartirCsv
+import com.acuimuestra.app.ui.compartirExcel
 import com.acuimuestra.app.ui.compartirReporte
 import com.acuimuestra.app.ui.components.EtiquetaVolver
 import com.acuimuestra.app.viewmodel.JornadaViewModel
@@ -137,10 +136,10 @@ fun JornadaScreen(onVolver: () -> Unit, viewModel: JornadaViewModel = viewModel(
                 else Text("Descargar PDF de la jornada (con fotos)", fontWeight = FontWeight.SemiBold)
             }
             OutlinedButton(
-                onClick = { compartirCsv(context, ExportadorCsv.generar(estado.muestras)) },
+                onClick = { compartirExcel(context, estado.muestras) },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("Exportar a Excel (CSV)") }
+            ) { Text("Exportar a Excel") }
         }
     }
 }

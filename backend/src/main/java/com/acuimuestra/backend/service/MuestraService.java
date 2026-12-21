@@ -194,6 +194,10 @@ public class MuestraService {
         m.setMedicionFoto(vacioANull(req.medicionFoto()));
         m.setDuracionSeg(req.duracionSeg());
         m.setPesoEstimadoG(req.pesoEstimadoG());
+        m.setSueltos(req.sueltos());
+        m.setIndividuosPesados(req.individuosPesados());
+        m.setPesoIndividuosG(req.pesoIndividuosG());
+        m.setCalibreDesvMm(req.calibreDesvMm());
         if (req.latitud() != null && req.longitud() != null) {
             m.setUbicacionGps(req.latitud(), req.longitud(), req.precisionGpsM());
         }

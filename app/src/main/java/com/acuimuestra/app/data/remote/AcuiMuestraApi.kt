@@ -123,6 +123,10 @@ data class MuestraEnvio(
     val medicionFoto: String? = null,
     val duracionSeg: Int? = null,
     val pesoEstimadoG: Double? = null,
+    val sueltos: Int? = null,
+    val individuosPesados: Int? = null,
+    val pesoIndividuosG: Double? = null,
+    val calibreDesvMm: Double? = null,
     val urgente: Boolean = false
 )
 
@@ -149,6 +153,10 @@ data class MuestraRemota(
     val medicionFoto: String? = null,
     val duracionSeg: Int? = null,
     val pesoEstimadoG: Double? = null,
+    val sueltos: Int? = null,
+    val individuosPesados: Int? = null,
+    val pesoIndividuosG: Double? = null,
+    val calibreDesvMm: Double? = null,
     val tieneFoto: Boolean = false,
     val revisadoPor: String? = null,
     val iaChoritos: Int? = null,

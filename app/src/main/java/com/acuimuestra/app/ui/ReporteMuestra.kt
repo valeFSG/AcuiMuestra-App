@@ -1,5 +1,8 @@
 package com.acuimuestra.app.ui
 
+import com.acuimuestra.app.ui.components.avisosMetodologia
+import com.acuimuestra.app.ui.components.indicadores
+import com.acuimuestra.app.ui.components.lineasMetodologia
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -28,6 +31,11 @@ import com.acuimuestra.app.vision.MedidaGuardada
 import com.acuimuestra.app.vision.Rango
 import com.acuimuestra.app.calculo.duracionTexto
 import java.io.File
+import com.acuimuestra.app.ui.documento.Documento
+import com.acuimuestra.app.ui.documento.Estilo
+import com.acuimuestra.app.ui.documento.Kpi
+import com.acuimuestra.app.ui.documento.Op
+import com.acuimuestra.app.ui.documento.PdfAndroid
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -80,6 +88,10 @@ object ReporteMuestra {
                     "Observaciones" to m.observaciones.ifBlank { "Sin observaciones" }
                 )
             ),
+            m.indicadores().let { i ->
+                val lineas = lineasMetodologia(i) + avisosMetodologia(i).map { "Aviso" to it }
+                if (lineas.isEmpty()) null else SeccionReporte("Indicadores del muestreo", lineas)
+            },
             estimacion?.let { e ->
                 SeccionReporte(
                     "Estimación por peso", listOfNotNull(
@@ -121,105 +133,49 @@ object ReporteMuestra {
 
     private fun decimal(valor: Double) = String.format(Locale.forLanguageTag("es-CL"), "%.1f", valor)
 
-    private const val ANCHO = 595
-    private const val ALTO = 842
-    private const val MARGEN = 40f
-    private const val ALTO_FOTO = 300f
-    private val AZUL = 0xFF0277BD.toInt()
-    private val AZUL_PROFUNDO = 0xFF01344F.toInt()
-    private val TEXTO = 0xFF1B1F23.toInt()
-    private val GRIS = 0xFF5B6B78.toInt()
-    private val FONDO = 0xFFEAF2F8.toInt()
-    private val ROJO = 0xFFC62828.toInt()
+    const val LEYENDA_CALIBRE = "Recuadro verde: en talla (50–60 mm); amarillo: bajo talla (< 50 mm); rojo: sobre talla (> 60 mm). La cifra indica el largo en mm."
+
+    fun maquetar(m: MuestraDetalle, medir: (String, Estilo) -> Float, generado: String, foto: Pair<Int, Int>?): List<List<Op>> {
+        val d = Documento(
+            "Reporte de muestra",
+            "N° ${codigoMuestra(m.uuid)} · ${m.fechaHora.comoFechaHora()}",
+            generado, medir
+        )
+        val i = m.indicadores()
+        d.kpis(listOfNotNull(
+            Kpi("Conteo", "${m.conteo}", "ind."),
+            Kpi("Densidad", densidadTexto(m.conteo, m.tramoCm).removeSuffix(" ind/m"), "ind/m"),
+            Kpi("Calibre promedio", m.calibrePromedioMm?.let { decimal(it) } ?: "—", "mm"),
+            Kpi("En talla", m.enTallaPct?.toString() ?: "—", "%")
+        ))
+        if (foto != null) {
+            d.figura(1, foto.first, foto.second, ALTO_FOTO, "Fotografía de la muestra con el calibre de cada individuo. $LEYENDA_CALIBRE")
+        }
+        secciones(m).forEach { s ->
+            d.seccion(s.titulo, minOf(40f + s.datos.size * 22f, 260f))
+            d.datos(s.datos.filter { it.first != "Aviso" })
+            s.datos.filter { it.first == "Aviso" }.forEach { d.alerta(it.second) }
+        }
+        if (i.vacio && m.pesoGramos == null) d.nota("Sin datos de peso ni desprendimiento registrados para esta muestra.")
+        d.firmas(listOf("Operador de muestreo" to m.operadorNombre, "Supervisor" to (m.revisorNombre ?: " ")))
+        return d.cerrar()
+    }
 
     fun generar(context: Context, m: MuestraDetalle): File {
-        val documento = PdfDocument()
-        var numero = 1
-        var pagina = documento.startPage(PdfDocument.PageInfo.Builder(ANCHO, ALTO, numero).create())
-        var lienzo = pagina.canvas
-        val ancho = ANCHO - 2 * MARGEN
-        val columna = 150f
-
-        val titulo = pincel(20f, AZUL_PROFUNDO, true)
-        val sub = pincel(10f, GRIS)
-        val seccion = pincel(12f, AZUL, true)
-        val etiqueta = pincel(9.5f, GRIS)
-        val valor = pincel(10f, TEXTO)
-        val chip = pincel(9f, 0xFFFFFFFF.toInt(), true)
-
-        lienzo.drawText("AcuiMuestra · Reporte de muestra", MARGEN, MARGEN + 20f, titulo)
-        lienzo.drawText(
-            "Muestra ${codigoMuestra(m.uuid)} · ${m.centroNombre} · ${m.trenNombre} · ${m.lineaNombre}",
-            MARGEN, MARGEN + 38f, sub
-        )
-        var x = MARGEN
-        listOfNotNull(m.estado.etiqueta() to AZUL, if (m.urgente) "URGENTE" to ROJO else null).forEach { (t, c) ->
-            val w = chip.measureText(t) + 16f
-            lienzo.drawRoundRect(RectF(x, MARGEN + 46f, x + w, MARGEN + 62f), 8f, 8f, Paint().apply { color = c })
-            lienzo.drawText(t, x + 8f, MARGEN + 58f, chip)
-            x += w + 6f
-        }
-        var y = MARGEN + 76f
-
         val foto = cargarFoto(context, m.fotoUri)
-        if (foto != null) {
-            val escala = minOf(ancho / foto.width, ALTO_FOTO / foto.height)
-            val w = foto.width * escala
-            val h = foto.height * escala
-            val izquierda = MARGEN + (ancho - w) / 2
-            lienzo.drawRect(MARGEN, y, MARGEN + ancho, y + h, Paint().apply { color = FONDO })
-            lienzo.drawBitmap(foto, null, RectF(izquierda, y, izquierda + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG))
-            foto.recycle()
-            dibujarCalibres(lienzo, RectF(izquierda, y, izquierda + w, y + h), MedicionFoto.decodificar(m.medicionFoto))
-            y += h + 18f
-        } else {
-            lienzo.drawText("Fotografía no disponible en este dispositivo", MARGEN, y + 12f, sub)
-            y += 30f
-        }
-
-        for (s in secciones(m)) {
-            if (y > ALTO - MARGEN - 60f) {
-                documento.finishPage(pagina)
-                numero++
-                pagina = documento.startPage(PdfDocument.PageInfo.Builder(ANCHO, ALTO, numero).create())
-                lienzo = pagina.canvas
-                y = MARGEN
-            }
-            lienzo.drawText(s.titulo, MARGEN, y + 12f, seccion)
-            lienzo.drawLine(MARGEN, y + 17f, MARGEN + ancho, y + 17f, Paint().apply { color = FONDO; strokeWidth = 1.5f })
-            y += 26f
-            for ((e, v) in s.datos) {
-                val bloque = StaticLayout.Builder.obtain(v, 0, v.length, valor, (ancho - columna).toInt())
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
-                if (y + bloque.height > ALTO - MARGEN - 20f) {
-                    documento.finishPage(pagina)
-                    numero++
-                    pagina = documento.startPage(PdfDocument.PageInfo.Builder(ANCHO, ALTO, numero).create())
-                    lienzo = pagina.canvas
-                    y = MARGEN
-                }
-                lienzo.drawText(e, MARGEN, y + 10f, etiqueta)
-                lienzo.save()
-                lienzo.translate(MARGEN + columna, y)
-                bloque.draw(lienzo)
-                lienzo.restore()
-                y += maxOf(bloque.height.toFloat(), 14f) + 6f
-            }
-            y += 8f
-        }
-        val pie = "Generado el ${System.currentTimeMillis().comoFechaHora()} con AcuiMuestra"
-        lienzo.drawText(pie, MARGEN, ALTO - 20f, sub)
-        documento.finishPage(pagina)
-
-        val carpeta = File(context.cacheDir, "exportes").apply { mkdirs() }
-        val archivo = File(carpeta, "muestra_${codigoMuestra(m.uuid)}.pdf")
+        val paginas = maquetar(m, PdfAndroid.medir, System.currentTimeMillis().comoFechaHora(), foto?.let { it.width to it.height })
+        val archivo = File(File(context.cacheDir, "exportes"), "muestra_${codigoMuestra(m.uuid)}.pdf")
         try {
-            archivo.outputStream().use { documento.writeTo(it) }
+            return PdfAndroid.escribir(context, paginas, archivo, mapOf(1 to { c: Canvas, r: RectF ->
+                foto?.let { c.drawBitmap(it, null, r, Paint(Paint.FILTER_BITMAP_FLAG)) }
+                dibujarCalibres(c, r, MedicionFoto.decodificar(m.medicionFoto))
+            }))
         } finally {
-            documento.close()
+            foto?.recycle()
         }
-        return archivo
     }
+
+    private const val ALTO_FOTO = 300f
 
     internal fun dibujarCalibres(lienzo: Canvas, area: RectF, medidas: List<MedidaGuardada>) {
         val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f }

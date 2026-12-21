@@ -272,4 +272,63 @@ class RegistroJornadaTest {
         viewModel.detectarDeNuevo()
         assertEquals("7", f.conteo)
     }
+
+    @Test
+    fun metodologia_pesoUnitarioDesprendimientoYDesviacionSeGuardan() = runTest {
+        observar()
+        ubicacion()
+        conCalibre("file:///a.jpg")
+        viewModel.usarCalibre()
+        viewModel.onConteoChange("40")
+        viewModel.onPesoChange("480")
+        viewModel.onIndividuosChange("20")
+        viewModel.onPesoIndividuosChange("250")
+        viewModel.onSueltosChange("4")
+        with(f.indicadores) {
+            assertEquals(12.5, pesoUnitarioG!!, 0.001)
+            assertEquals(500.0, pesoEstimadoMuestraG!!, 0.001)
+            assertEquals(4, diferenciaPesoPct)
+            assertEquals(10.0, desprendimientoPct!!, 0.001)
+            assertTrue(pocosMedidos)
+            assertFalse(pocosPesados)
+        }
+        assertTrue(viewModel.validarConteo())
+        viewModel.onUrgenteChange(false)
+        viewModel.guardar()
+        with(guardadas.single()) {
+            assertEquals(4, sueltos)
+            assertEquals(20, individuosPesados)
+            assertEquals(250.0, pesoIndividuosG!!, 0.001)
+            assertNotNull(calibreDesvMm)
+        }
+    }
+
+    @Test
+    fun metodologia_validaSueltosEIndividuos() = runTest {
+        observar()
+        viewModel.onConteoChange("10")
+        viewModel.onSueltosChange("11")
+        viewModel.onPesoIndividuosChange("100")
+        assertFalse(viewModel.validarConteo())
+        assertEquals("No pueden ser más que el conteo (10)", f.errores[CampoRegistro.SUELTOS])
+        assertEquals("¿Cuántos pesaste?", f.errores[CampoRegistro.INDIVIDUOS])
+        viewModel.onSueltosChange("-1")
+        assertEquals("No puede ser negativo", f.errores[CampoRegistro.SUELTOS])
+        viewModel.onSueltosChange("x")
+        assertEquals("Ingresa un número entero", f.errores[CampoRegistro.SUELTOS])
+        viewModel.onIndividuosChange("x")
+        assertEquals("Ingresa un número entero", f.errores[CampoRegistro.INDIVIDUOS])
+        viewModel.onIndividuosChange("0")
+        assertEquals("Debe ser mayor a 0", f.errores[CampoRegistro.INDIVIDUOS])
+        viewModel.onIndividuosChange("501")
+        assertEquals("Máximo 500", f.errores[CampoRegistro.INDIVIDUOS])
+        viewModel.onPesoIndividuosChange("")
+        viewModel.onIndividuosChange("5")
+        assertFalse(viewModel.validarConteo())
+        assertEquals("Escribe cuánto pesaron", f.errores[CampoRegistro.PESO_INDIVIDUOS])
+        viewModel.onPesoIndividuosChange("60")
+        viewModel.onSueltosChange("2")
+        assertTrue(viewModel.validarConteo())
+        assertTrue(f.indicadores.pocosPesados)
+    }
 }

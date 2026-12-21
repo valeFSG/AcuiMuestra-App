@@ -14,6 +14,14 @@ import com.acuimuestra.app.data.model.codigoMuestra
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.MuestraResumen
 import java.io.File
+import com.acuimuestra.app.ui.screens.miles
+import com.acuimuestra.app.ui.documento.Alineacion
+import com.acuimuestra.app.ui.documento.Columna
+import com.acuimuestra.app.ui.documento.Documento
+import com.acuimuestra.app.ui.documento.Estilo
+import com.acuimuestra.app.ui.documento.Kpi
+import com.acuimuestra.app.ui.documento.Op
+import com.acuimuestra.app.ui.documento.PdfAndroid
 
 data class ResumenPdf(
     val muestras: List<MuestraResumen>,
@@ -25,32 +33,6 @@ data class ResumenPdf(
 )
 
 object ExportadorPdf {
-    private const val ANCHO = 595
-    private const val ALTO = 842
-    private const val MARGEN = 40f
-    private const val ALTO_ENCABEZADO = 22f
-    private const val ALTO_FILA = 36f
-    private const val INICIO_TABLA = 108f
-
-    private val AZUL = 0xFF0277BD.toInt()
-    private val AZUL_PROFUNDO = 0xFF01344F.toInt()
-    private val TEXTO = 0xFF1B1F23.toInt()
-    private val GRIS = 0xFF41505C.toInt()
-    private val FILA_ALTERNA = 0xFFEAF2F8.toInt()
-    private val BLANCO = 0xFFFFFFFF.toInt()
-
-    private val columnas = listOf(
-        "Código" to 45f,
-        "Fecha y hora" to 82f,
-        "Centro" to 90f,
-        "Tren" to 45f,
-        "Línea" to 50f,
-        "Tramo" to 40f,
-        "Conteo" to 42f,
-        "Densidad" to 58f,
-        "Estado" to 63f
-    )
-
     fun resumen(muestras: List<MuestraResumen>): ResumenPdf {
         val ordenadas = muestras.sortedBy { it.fechaHora }
         val analisis = ordenadas.mapNotNull { it.analisis }
@@ -66,91 +48,48 @@ object ExportadorPdf {
         )
     }
 
-    fun generar(context: Context, muestras: List<MuestraResumen>): File {
+    fun maquetar(muestras: List<MuestraResumen>, medir: (String, Estilo) -> Float, generado: String): List<List<Op>> {
         val datos = resumen(muestras)
-        val titulo = pincel(20f, AZUL_PROFUNDO, negrita = true)
-        val subtitulo = pincel(10f, GRIS)
-        val encabezado = pincel(8.5f, BLANCO, negrita = true)
-        val texto = pincel(8.5f, TEXTO)
-        val nota = pincel(7.5f, GRIS)
-        val fondoEncabezado = Paint().apply { color = AZUL }
-        val fondoAlterno = Paint().apply { color = FILA_ALTERNA }
-
-        val filasPorPagina = ((ALTO - MARGEN - INICIO_TABLA - ALTO_ENCABEZADO) / ALTO_FILA).toInt()
-        val paginas = datos.muestras.chunked(filasPorPagina).ifEmpty { listOf(emptyList()) }
-        val documento = PdfDocument()
-
-        paginas.forEachIndexed { indice, filas ->
-            val pagina = documento.startPage(PdfDocument.PageInfo.Builder(ANCHO, ALTO, indice + 1).create())
-            val lienzo = pagina.canvas
-            lienzo.drawText("AcuiMuestra · Reporte de muestras", MARGEN, MARGEN + 20f, titulo)
-            lienzo.drawText(
-                "Generado: ${System.currentTimeMillis().comoFechaHora()}  ·  ${datos.muestras.size} muestra(s)  ·  " +
-                        "${datos.totalIndividuos} individuos  ·  promedio ${datos.promedioConteo} ind/muestra",
-                MARGEN, MARGEN + 38f, subtitulo
-            )
-            lienzo.drawText(
-                EstadoRevision.entries.filter { (datos.porEstado[it] ?: 0) > 0 }
-                    .joinToString("  ·  ") { "${it.etiqueta()}: ${datos.porEstado[it]}" } +
-                    (datos.cholgaPromedio?.let {
-                        "    |    Con análisis IA: ${datos.conAnalisisIa} · cholga promedio " +
-                            String.format(java.util.Locale.forLanguageTag("es-CL"), "%.1f", it) + " %"
-                    } ?: ""),
-                MARGEN, MARGEN + 54f, subtitulo
-            )
-
-            var y = INICIO_TABLA
-            lienzo.drawRect(MARGEN, y, ANCHO - MARGEN, y + ALTO_ENCABEZADO, fondoEncabezado)
-            dibujarFila(lienzo, columnas.map { it.first }, y, encabezado)
-            y += ALTO_ENCABEZADO
-
-            filas.forEachIndexed { n, m ->
-                if (n % 2 == 1) lienzo.drawRect(MARGEN, y, ANCHO - MARGEN, y + ALTO_FILA, fondoAlterno)
-                dibujarFila(
-                    lienzo,
-                    listOf(
-                        codigoMuestra(m.uuid), m.fechaHora.comoFechaHora(), m.centroNombre, m.trenNombre, m.lineaNombre,
-                        "${m.tramoCm} cm", "${m.conteo}", densidadTexto(m.conteo, m.tramoCm), m.estado.etiqueta()
-                    ),
-                    y, texto
-                )
-                val observacion = "Observaciones: ${m.observaciones.ifBlank { "Sin observaciones" }}"
-                val corta = TextUtils.ellipsize(observacion, nota, ANCHO - 2 * MARGEN - 12f, TextUtils.TruncateAt.END)
-                lienzo.drawText(corta.toString(), MARGEN + 6f, y + 29f, nota)
-                y += ALTO_FILA
+        val periodo = if (datos.muestras.isEmpty()) "Sin muestras"
+        else "${datos.muestras.first().fechaHora.comoFechaHora().substringBefore(' ')} a ${datos.muestras.last().fechaHora.comoFechaHora().substringBefore(' ')}"
+        val d = Documento("Registro de muestras", "Período: $periodo", generado, medir)
+        d.kpis(listOf(
+            Kpi("Muestras", "${datos.muestras.size}"),
+            Kpi("Individuos contados", miles(datos.totalIndividuos)),
+            Kpi("Promedio por muestra", "${datos.promedioConteo}", "ind."),
+            Kpi("Validadas", "${datos.porEstado[EstadoRevision.VALIDADO] ?: 0}")
+        ))
+        d.datos(listOfNotNull(
+            "Estado de revisión" to EstadoRevision.entries.filter { (datos.porEstado[it] ?: 0) > 0 }
+                .joinToString(", ") { "${it.etiqueta()}: ${datos.porEstado[it]}" }.ifBlank { "—" },
+            datos.cholgaPromedio?.let {
+                "Verificación automática" to "${datos.conAnalisisIa} muestras analizadas; cholga promedio " +
+                    String.format(java.util.Locale.forLanguageTag("es-CL"), "%.1f", it) + " %"
             }
-            if (filas.isEmpty()) lienzo.drawText("No hay muestras en la selección.", MARGEN, y + 16f, subtitulo)
-
-            val numero = "Página ${indice + 1} de ${paginas.size}"
-            lienzo.drawText(numero, ANCHO - MARGEN - subtitulo.measureText(numero), ALTO - 20f, subtitulo)
-            documento.finishPage(pagina)
+        ))
+        d.seccion("Muestras registradas")
+        d.tabla(
+            listOf(Columna("Código", 58f), Columna("Fecha y hora", 78f), Columna("Centro", 84f), Columna("Tren", 40f),
+                Columna("Línea", 50f), Columna("Tramo cm", 46f, Alineacion.DERECHA), Columna("Conteo", 42f, Alineacion.DERECHA),
+                Columna("Ind./m", 42f, Alineacion.DERECHA), Columna("Estado", 62f)),
+            datos.muestras.map { m ->
+                listOf(codigoMuestra(m.uuid), m.fechaHora.comoFechaHora(), m.centroNombre, m.trenNombre, m.lineaNombre,
+                    "${m.tramoCm}", "${m.conteo}", densidadTexto(m.conteo, m.tramoCm).removeSuffix(" ind/m"), m.estado.etiqueta())
+            },
+            total = listOf("Total", "", "", "", "", "", miles(datos.totalIndividuos), "", "")
+        )
+        val conObs = datos.muestras.filter { it.observaciones.isNotBlank() }
+        if (conObs.isNotEmpty()) {
+            d.seccion("Observaciones")
+            d.datos(conObs.map { "${codigoMuestra(it.uuid)} · ${it.lineaNombre}" to it.observaciones.trim() })
         }
-
-        val carpeta = File(context.cacheDir, "exportes").apply { mkdirs() }
-        val archivo = File(carpeta, "muestras_${System.currentTimeMillis()}.pdf")
-        try {
-            archivo.outputStream().use { documento.writeTo(it) }
-        } finally {
-            documento.close()
-        }
-        return archivo
+        return d.cerrar()
     }
 
-    private fun dibujarFila(lienzo: Canvas, valores: List<String>, y: Float, pincel: TextPaint) {
-        var x = MARGEN + 6f
-        valores.zip(columnas).forEach { (valor, columna) ->
-            val corto = TextUtils.ellipsize(valor, pincel, columna.second - 10f, TextUtils.TruncateAt.END)
-            lienzo.drawText(corto.toString(), x, y + 15f, pincel)
-            x += columna.second
-        }
+    fun generar(context: Context, muestras: List<MuestraResumen>): File {
+        val paginas = maquetar(muestras, PdfAndroid.medir, System.currentTimeMillis().comoFechaHora())
+        return PdfAndroid.escribir(context, paginas, File(File(context.cacheDir, "exportes"), "muestras_${System.currentTimeMillis()}.pdf"))
     }
-
-    private fun pincel(tamano: Float, colorTexto: Int, negrita: Boolean = false) =
-        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = tamano
-            color = colorTexto
-            if (negrita) typeface = Typeface.DEFAULT_BOLD
-        }
 }
 
 fun compartirPdf(context: Context, archivo: File) {

@@ -83,6 +83,14 @@ public class Muestra {
 
     private Double pesoEstimadoG;
 
+    private Integer sueltos;
+
+    private Integer individuosPesados;
+
+    private Double pesoIndividuosG;
+
+    private Double calibreDesvMm;
+
     private Integer iaChoritos;
 
     private Integer iaCholgas;
@@ -183,6 +191,14 @@ public class Muestra {
 
     public Integer getDuracionSeg() { return duracionSeg; }
     public void setDuracionSeg(Integer duracionSeg) { this.duracionSeg = duracionSeg; }
+    public Integer getSueltos() { return sueltos; }
+    public void setSueltos(Integer sueltos) { this.sueltos = sueltos; }
+    public Integer getIndividuosPesados() { return individuosPesados; }
+    public void setIndividuosPesados(Integer individuosPesados) { this.individuosPesados = individuosPesados; }
+    public Double getPesoIndividuosG() { return pesoIndividuosG; }
+    public void setPesoIndividuosG(Double pesoIndividuosG) { this.pesoIndividuosG = pesoIndividuosG; }
+    public Double getCalibreDesvMm() { return calibreDesvMm; }
+    public void setCalibreDesvMm(Double calibreDesvMm) { this.calibreDesvMm = calibreDesvMm; }
 
     public Double getPesoEstimadoG() { return pesoEstimadoG; }
     public void setPesoEstimadoG(Double pesoEstimadoG) { this.pesoEstimadoG = pesoEstimadoG; }

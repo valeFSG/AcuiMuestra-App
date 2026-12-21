@@ -26,6 +26,7 @@ import com.acuimuestra.app.ui.components.ConteoAsistido
 import com.acuimuestra.app.ui.components.FotoMuestra
 import com.acuimuestra.app.ui.components.LeyendaCalibre
 import com.acuimuestra.app.ui.components.MedirCalibre
+import com.acuimuestra.app.ui.components.TarjetaMetodologia
 import com.acuimuestra.app.vision.Estimacion
 import com.acuimuestra.app.vision.AnalisisFoto
 import com.acuimuestra.app.viewmodel.CampoRegistro
@@ -258,7 +259,7 @@ fun ConteoScreen(
             CampoNumero(
                 valor = f.pesoGramos,
                 onCambio = viewModel::onPesoChange,
-                etiqueta = "Peso muestra (g)",
+                etiqueta = "Peso muestra completa (g)",
                 error = f.errores[CampoRegistro.PESO],
                 decimal = true,
                 modifier = Modifier.weight(1f)
@@ -287,6 +288,39 @@ fun ConteoScreen(
             )
         }
         f.estimacion?.let { e -> TarjetaEstimacion(e, f.calibreAplicado?.enTallaPct) }
+
+        Text("Peso por unidad y desprendimiento", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CampoNumero(
+                valor = f.individuosPesados,
+                onCambio = viewModel::onIndividuosChange,
+                etiqueta = "Choritos pesados",
+                error = f.errores[CampoRegistro.INDIVIDUOS],
+                decimal = false,
+                modifier = Modifier.weight(1f)
+            )
+            CampoNumero(
+                valor = f.pesoIndividuosG,
+                onCambio = viewModel::onPesoIndividuosChange,
+                etiqueta = "Peso de esos (g)",
+                error = f.errores[CampoRegistro.PESO_INDIVIDUOS],
+                decimal = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            "Pesa juntos 10 a 20 choritos y escribe cuántos eran y cuánto pesaron. La app calcula el peso por unidad y estima el peso de toda la muestra.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        CampoNumero(
+            valor = f.sueltos,
+            onCambio = viewModel::onSueltosChange,
+            etiqueta = "Choritos sueltos (desprendidos)",
+            error = f.errores[CampoRegistro.SUELTOS],
+            decimal = false
+        )
+        TarjetaMetodologia(f.indicadores)
 
         Button(
             onClick = { if (viewModel.validarConteo()) onSiguiente() },

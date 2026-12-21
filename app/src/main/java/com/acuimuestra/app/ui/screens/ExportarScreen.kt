@@ -25,10 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.MuestraResumen
-import com.acuimuestra.app.ui.ExportadorCsv
 import com.acuimuestra.app.ui.ExportadorPdf
 import com.acuimuestra.app.ui.comoFechaHora
-import com.acuimuestra.app.ui.compartirCsv
+import com.acuimuestra.app.ui.compartirExcel
 import com.acuimuestra.app.ui.compartirPdf
 import com.acuimuestra.app.ui.etiqueta
 import com.acuimuestra.app.ui.theme.AzulPrincipal
@@ -58,7 +57,7 @@ fun ExportarScreen(
                 EtiquetaVolver("Historial", Color.White, FontWeight.SemiBold)
             }
             Text("Exportar muestras", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
-            Text("Elige qué muestras incluir en el archivo CSV o PDF", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+            Text("Elige qué muestras incluir en el Excel o PDF", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
         }
 
         LazyColumn(
@@ -127,20 +126,20 @@ fun ExportarScreen(
         Surface(shadowElevation = 12.dp, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp)) {
                 Text(
-                    "Columnas: código, fecha, centro, tren, línea, operador, conteo, tramo, densidad, estado",
+                    "Excel con dos hojas: detalle de cada muestra (calibre, peso, desprendimiento, GPS) y resumen por línea.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 Button(
-                    onClick = { compartirCsv(context, ExportadorCsv.generar(seleccionadas)) },
+                    onClick = { compartirExcel(context, seleccionadas) },
                     enabled = seleccionadas.isNotEmpty(),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
                     Text(
                         if (seleccionadas.isEmpty()) "Selecciona al menos una muestra"
-                        else "Exportar ${seleccionadas.size} muestra(s) en CSV",
+                        else "Exportar ${seleccionadas.size} muestra(s) a Excel",
                         fontWeight = FontWeight.SemiBold
                     )
                 }

@@ -12,6 +12,8 @@ import com.acuimuestra.app.data.local.PosicionGps
 import androidx.compose.material.icons.outlined.Map
 import com.acuimuestra.app.ui.components.EtiquetaVolver
 import com.acuimuestra.app.ui.components.VisorFoto
+import com.acuimuestra.app.ui.components.TarjetaMetodologia
+import com.acuimuestra.app.ui.components.indicadores
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.foundation.background
@@ -311,6 +313,7 @@ private fun Metricas(muestra: MuestraDetalle) {
                 Metrica("En talla estimados", estimacion.enTalla?.let { miles(it) } ?: "—", "choritos", modifier = Modifier.weight(1f))
             }
         }
+        TarjetaMetodologia(muestra.indicadores())
     }
 }
 

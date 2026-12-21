@@ -21,5 +21,9 @@ data class MuestraResumen(
     val pesoGramos: Double? = null,
     val pesoTotalKg: Double? = null,
     val duracionSeg: Int? = null,
-    val pesoEstimadoG: Double? = null
+    val pesoEstimadoG: Double? = null,
+    val sueltos: Int? = null,
+    val individuosPesados: Int? = null,
+    val pesoIndividuosG: Double? = null,
+    val calibreDesvMm: Double? = null
 )

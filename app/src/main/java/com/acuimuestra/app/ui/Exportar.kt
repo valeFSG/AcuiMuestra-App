@@ -1,5 +1,6 @@
 package com.acuimuestra.app.ui
 
+import com.acuimuestra.app.calculo.Metodologia
 import android.net.Uri
 import com.acuimuestra.app.data.model.analisis
 import java.util.Locale
@@ -14,7 +15,8 @@ import java.io.File
 object ExportadorCsv {
     private val encabezado = listOf("codigo", "fecha_hora", "centro", "tren", "linea", "operador", "conteo", "tramo_cm", "densidad_ind_m", "estado",
         "ia_choritos", "ia_cholgas", "ia_porcentaje_cholga", "ia_confianza", "ia_analizado_por", "ia_fecha", "ia_modelo",
-        "latitud", "longitud", "calibre_mm", "en_talla_pct", "peso_muestra_g", "peso_estimado_g", "peso_total_kg", "duracion_s"
+        "latitud", "longitud", "calibre_mm", "en_talla_pct", "peso_muestra_g", "peso_estimado_g", "peso_total_kg", "duracion_s",
+        "desviacion_mm", "fuera_calibre_pct", "individuos_pesados", "peso_individuos_g", "peso_unitario_g", "sueltos", "desprendimiento_pct"
     )
 
     fun generar(muestras: List<MuestraResumen>): String = buildString {
@@ -34,7 +36,14 @@ object ExportadorCsv {
                 m.calibrePromedioMm?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: "",
                 m.enTallaPct ?: "", m.pesoGramos?.toInt() ?: "", m.pesoEstimadoG?.toInt() ?: "",
                 m.pesoTotalKg?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: "",
-                m.duracionSeg ?: ""
+                m.duracionSeg ?: "",
+                m.calibreDesvMm?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: "",
+                m.enTallaPct?.let { 100 - it } ?: "",
+                m.individuosPesados ?: "",
+                m.pesoIndividuosG?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: "",
+                Metodologia.pesoUnitario(m.individuosPesados, m.pesoIndividuosG)?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: "",
+                m.sueltos ?: "",
+                Metodologia.desprendimiento(m.sueltos, m.conteo)?.let { String.format(Locale.forLanguageTag("es-CL"), "%.1f", it) } ?: ""
             )
             appendLine(fila.joinToString(";") { escapar(it.toString()) })
         }

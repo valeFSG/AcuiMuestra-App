@@ -34,5 +34,11 @@ public record MuestraRequest(
         @Size(max = 20000, message = "Medición demasiado larga") String medicionFoto,
         @Min(value = 0, message = "Duración inválida") Integer duracionSeg,
         @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
-        @DecimalMax(value = "100000", message = "Debe ser menor o igual a 100000 g") Double pesoEstimadoG
+        @DecimalMax(value = "100000", message = "Debe ser menor o igual a 100000 g") Double pesoEstimadoG,
+        @Min(value = 0, message = "No puede ser negativo") Integer sueltos,
+        @Min(value = 1, message = "Debe ser mayor a 0") @Max(value = 500, message = "Máximo 500") Integer individuosPesados,
+        @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
+        @DecimalMax(value = "10000", message = "Debe ser menor o igual a 10000 g") Double pesoIndividuosG,
+        @DecimalMin(value = "0", message = "Desviación inválida")
+        @DecimalMax(value = "150", message = "Desviación inválida") Double calibreDesvMm
 ) {}
