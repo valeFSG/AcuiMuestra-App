@@ -67,6 +67,7 @@ class RegistroCalibreTest {
         viewModel = RegistroViewModel(repositorio, catalogo, usuarios, reloj, null, null, object : DetectorChoritosLocal {
             override suspend fun analizar(fotoUri: String) = foto
         })
+        viewModel.onTallaCosechaChange(50)
     }
 
     private fun TestScope.observar() {
@@ -85,8 +86,21 @@ class RegistroCalibreTest {
         conEscala()
         val c = formulario.calibreFoto!!
         assertEquals(listOf(50.0, 60.0, 40.0, 50.0), c.mediciones.map { it.largoMm })
-        assertEquals(listOf(0, 1, 3, 0), c.distribucion)
+        assertEquals(listOf(0, 1, 2, 1), c.distribucion)
         assertEquals(75, c.enTallaPct)
+    }
+
+    @Test
+    fun cambiarTallaDeCosecha_recalculaEnTalla() = runTest {
+        observar()
+        conEscala()
+        viewModel.usarCalibre()
+        viewModel.onTallaCosechaChange(55)
+        assertEquals(55, formulario.tallaCosechaMm)
+        assertEquals(25, formulario.calibreFoto!!.enTallaPct)
+        assertEquals(25, formulario.calibreAplicado!!.enTallaPct)
+        viewModel.onTallaCosechaChange(500)
+        assertEquals(ReglasRegistro.MAX_TALLA, formulario.tallaCosechaMm)
     }
 
     @Test

@@ -48,7 +48,7 @@ object ColoresCalibre {
     val chico = Color(0xFFFFC857)
     val grande = Color(0xFFFF6B6B)
     val quitado = Color(0xFF9AA5B1)
-    private val porRango = listOf(chico, chico, enTalla, grande)
+    private val porRango = listOf(chico, chico, enTalla, enTalla)
 
     fun de(rango: Rango) = when (rango) {
         Rango.CHICO -> chico
@@ -65,7 +65,8 @@ fun DrawScope.dibujarMedidas(
     limites: Rect,
     medidas: List<MedidaGuardada>,
     medidor: TextMeasurer,
-    quitadas: List<MedidaGuardada> = emptyList()
+    quitadas: List<MedidaGuardada> = emptyList(),
+    tallaMm: Int = AnalisisFoto.TALLA_COSECHA_MM
 ) {
     if (limites.width <= 0f) return
     fun rect(m: MedidaGuardada) = Rect(
@@ -82,7 +83,7 @@ fun DrawScope.dibujarMedidas(
     val estilo = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold)
     medidas.forEach { m ->
         val r = rect(m)
-        val color = ColoresCalibre.de(m.rango)
+        val color = ColoresCalibre.de(m.rango(tallaMm))
         drawRect(color, r.topLeft, r.size, style = Stroke(1.dp.toPx()))
         m.eje?.let { e ->
             drawLine(
@@ -102,9 +103,9 @@ fun DrawScope.dibujarMedidas(
 }
 
 @Composable
-fun LeyendaCalibre(distribucion: List<Int>, modifier: Modifier = Modifier, colorTexto: Color = Color.Unspecified) {
+fun LeyendaCalibre(distribucion: List<Int>, tallaMm: Int, modifier: Modifier = Modifier, colorTexto: Color = Color.Unspecified) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        AnalisisFoto.RANGOS.forEachIndexed { i, etiqueta ->
+        AnalisisFoto.etiquetasRango(tallaMm).forEachIndexed { i, etiqueta ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(ColoresCalibre.deIndice(i)))
                 Text(
@@ -118,7 +119,7 @@ fun LeyendaCalibre(distribucion: List<Int>, modifier: Modifier = Modifier, color
 }
 
 @Composable
-fun FotoCalibrada(fotoUri: String, medicionFoto: String?, modifier: Modifier = Modifier) {
+fun FotoCalibrada(fotoUri: String, medicionFoto: String?, tallaMm: Int, modifier: Modifier = Modifier) {
     val medidas = MedicionFoto.decodificar(medicionFoto)
     val medidor = rememberTextMeasurer()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,10 +134,10 @@ fun FotoCalibrada(fotoUri: String, medicionFoto: String?, modifier: Modifier = M
                 state = rememberZoomableImageState(zoom),
                 modifier = Modifier.fillMaxSize()
             )
-            Canvas(Modifier.fillMaxSize()) { dibujarMedidas(zoom.transformedContentBounds, medidas, medidor) }
+            Canvas(Modifier.fillMaxSize()) { dibujarMedidas(zoom.transformedContentBounds, medidas, medidor, tallaMm = tallaMm) }
         }
         if (medidas.isNotEmpty()) {
-            LeyendaCalibre(MedicionFoto.distribucion(medidas), Modifier.padding(horizontal = 4.dp))
+            LeyendaCalibre(MedicionFoto.distribucion(medidas, tallaMm), tallaMm, Modifier.padding(horizontal = 4.dp))
         }
     }
 }

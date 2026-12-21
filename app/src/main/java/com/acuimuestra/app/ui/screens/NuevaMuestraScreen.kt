@@ -1,5 +1,11 @@
 package com.acuimuestra.app.ui.screens
 
+import com.acuimuestra.app.vision.AnalisisFoto
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -175,6 +181,47 @@ fun NuevaMuestraScreen(
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(40.dp)
                 ) { Text("+") }
+            }
+        }
+
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Talla de cosecha del cliente", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Los choritos de ${f.tallaCosechaMm} mm o más cuentan como \"en talla\".",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AnalisisFoto.TALLAS_CLIENTE.forEach { mm ->
+                        FilterChip(
+                            selected = f.tallaCosechaMm == mm,
+                            onClick = { viewModel.onTallaCosechaChange(mm) },
+                            label = { Text("${"%.1f".format(java.util.Locale.forLanguageTag("es-CL"), mm / 10.0)} cm") }
+                        )
+                    }
+                    if (f.tallaCosechaMm !in AnalisisFoto.TALLAS_CLIENTE) {
+                        FilterChip(selected = true, onClick = {}, label = { Text("${f.tallaCosechaMm} mm") })
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ajustar", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    OutlinedButton(
+                        onClick = { viewModel.onTallaCosechaChange(f.tallaCosechaMm - 1) },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.size(36.dp)
+                    ) { Text("−") }
+                    Text("${f.tallaCosechaMm} mm", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
+                    OutlinedButton(
+                        onClick = { viewModel.onTallaCosechaChange(f.tallaCosechaMm + 1) },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.size(36.dp)
+                    ) { Text("+") }
+                }
             }
         }
 

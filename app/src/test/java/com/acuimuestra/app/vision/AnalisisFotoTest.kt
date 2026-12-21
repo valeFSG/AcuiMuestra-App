@@ -59,7 +59,7 @@ class AnalisisFotoTest {
             Caja(0f, 0f, 250f, 100f), Caja(0f, 200f, 150f, 260f),
             Caja(0f, 300f, 100f, 350f), Caja(0f, 400f, 400f, 700f)
         )
-        val c = AnalisisFoto.calibre(FotoAnalizada(1000, 1000, cajas), 50.0)!!
+        val c = AnalisisFoto.calibre(FotoAnalizada(1000, 1000, cajas), 50.0, tallaMm = 50)!!
         assertEquals(3, c.medidos)
         assertEquals(33.3, c.promedioMm, 0.01)
         assertEquals(20.0, c.minimoMm, 0.01)

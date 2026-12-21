@@ -126,4 +126,21 @@ class CalculoTest {
         assertEquals(8, g.diferenciaPesoPct)
         assertNull(Metodologia.guardado(0, 52.0, 3.1, 70, 50, null, null, null, null).promedioMm)
     }
+
+    @Test
+    fun metodologia_variacionYRendimiento() {
+        assertEquals(10, Metodologia.variacion(50.0, 5.0))
+        assertNull(Metodologia.variacion(null, 5.0))
+        assertEquals(1.6, Metodologia.kgPorMetro(480.0, 30)!!, 0.001)
+        assertNull(Metodologia.kgPorMetro(480.0, 0))
+        val i = Metodologia.guardado(40, 50.0, 5.0, 50, 40, 480.0, null, null, null, 30)
+        assertEquals(10, i.variacionPct)
+        assertEquals(0.8, i.kgComercialPorMetro!!, 0.001)
+        val d = Interpretacion.muestra(55, 50.0, 50, 40, 40, 83, i)
+        assertEquals(EstadoTalla.BAJO_TALLA, d.estado)
+        assertTrue(d.frases.first().startsWith("Calibre promedio 5,0 cm (50,0 mm)"))
+        assertTrue(d.frases.any { it.startsWith("Rendimiento: 1,60 kg") })
+        assertEquals(EstadoTalla.EN_TALLA, Interpretacion.estado(56.0, 55))
+        assertEquals(EstadoTalla.SIN_CALIBRE, Interpretacion.estado(null, 55))
+    }
 }

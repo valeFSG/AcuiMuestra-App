@@ -3,7 +3,9 @@ package com.acuimuestra.app.ui
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.acuimuestra.app.calculo.Interpretacion
 import com.acuimuestra.app.calculo.Jornada
+import com.acuimuestra.app.vision.AnalisisFoto
 import com.acuimuestra.app.calculo.Metodologia
 import com.acuimuestra.app.data.model.MuestraResumen
 import com.acuimuestra.app.data.model.analisis
@@ -43,12 +45,14 @@ object ExportadorExcel {
             Col("Tren", 9.0, Formato.TEXTO), Col("Línea", 10.0, Formato.TEXTO), Col("Operador", 18.0, Formato.TEXTO),
             Col("Estado", 12.0, Formato.TEXTO), Col("Tramo (cm)", 9.0, Formato.ENTERO), Col("Conteo (ind.)", 10.0, Formato.ENTERO),
             Col("Densidad (ind/m)", 11.0, Formato.ENTERO), Col("Calibre prom. (mm)", 11.0, Formato.DECIMAL),
-            Col("Desv. estándar (mm)", 11.0, Formato.DECIMAL), Col("En talla (%)", 9.0, Formato.ENTERO),
+            Col("Desv. estándar (mm)", 11.0, Formato.DECIMAL), Col("Talla cosecha (mm)", 10.0, Formato.ENTERO),
+            Col("Estado talla", 13.0, Formato.TEXTO), Col("En talla (%)", 9.0, Formato.ENTERO),
             Col("Fuera de calibre (%)", 10.0, Formato.ENTERO), Col("Peso muestra (g)", 11.0, Formato.DECIMAL),
             Col("Peso estimado (g)", 11.0, Formato.DECIMAL), Col("Ind./kg", 9.0, Formato.ENTERO),
             Col("Ind. pesados", 9.0, Formato.ENTERO), Col("Peso ind. pesados (g)", 12.0, Formato.DECIMAL),
             Col("Peso unitario (g)", 10.0, Formato.DECIMAL), Col("Sueltos (ind.)", 9.0, Formato.ENTERO),
-            Col("Desprendimiento (%)", 12.0, Formato.DECIMAL), Col("Duración (s)", 9.0, Formato.ENTERO),
+            Col("Desprendimiento (%)", 12.0, Formato.DECIMAL), Col("Variación calibre CV (%)", 11.0, Formato.ENTERO),
+            Col("Rendimiento (kg/m)", 11.0, Formato.DECIMAL), Col("Duración (s)", 9.0, Formato.ENTERO),
             Col("Latitud", 11.0, Formato.DECIMAL), Col("Longitud", 11.0, Formato.DECIMAL),
             Col("IA choritos", 9.0, Formato.ENTERO), Col("IA cholgas", 9.0, Formato.ENTERO),
             Col("Observaciones", 40.0, Formato.TEXTO)
@@ -59,23 +63,27 @@ object ExportadorExcel {
                 t(codigoMuestra(m.uuid)), n(fechaExcel(m.fechaHora, zona)), t(m.centroNombre), t(m.trenNombre), t(m.lineaNombre),
                 t(m.operadorNombre), t(m.estado.etiqueta()), n(m.tramoCm), n(m.conteo),
                 n(if (m.tramoCm > 0) Math.round(m.conteo * 100.0 / m.tramoCm) else null), n(m.calibrePromedioMm), n(m.calibreDesvMm),
+                n(AnalisisFoto.tallaGuardada(m.tallaCosechaMm)),
+                t(Interpretacion.estado(m.calibrePromedioMm, AnalisisFoto.tallaGuardada(m.tallaCosechaMm)).etiqueta),
                 n(m.enTallaPct), n(m.enTallaPct?.let { 100 - it }), n(m.pesoGramos), n(m.pesoEstimadoG),
                 n(Jornada.porKg(m)?.let { Math.round(it) }), n(m.individuosPesados), n(m.pesoIndividuosG),
                 n(Metodologia.pesoUnitario(m.individuosPesados, m.pesoIndividuosG)), n(m.sueltos),
-                n(Metodologia.desprendimiento(m.sueltos, m.conteo)), n(m.duracionSeg), n(m.latitud), n(m.longitud),
+                n(Metodologia.desprendimiento(m.sueltos, m.conteo)), n(Metodologia.variacion(m.calibrePromedioMm, m.calibreDesvMm)),
+                n(Metodologia.kgPorMetro(m.pesoGramos, m.tramoCm)), n(m.duracionSeg), n(m.latitud), n(m.longitud),
                 n(ia?.choritos), n(ia?.cholgas), t(m.observaciones.trim())
             )
         }
         val r = Jornada.resumir(orden)
         val total = listOf(Celda.Texto("Total"), Celda.Vacia, Celda.Vacia, Celda.Vacia, Celda.Vacia, Celda.Vacia, Celda.Vacia, Celda.Vacia,
             n(r.choritos), Celda.Vacia, n(r.calibreMm)) + List(columnas.size - 11) { Celda.Vacia }
+        val talla = Interpretacion.tallaPredominante(orden, AnalisisFoto.TALLA_ANTERIOR_MM)
         val resumen = Hoja(
-            "Resumen por línea", "AcuiMuestra — Resumen por línea", "Generado el $generado · ${r.muestras} muestras",
-            listOf(Col("Centro", 26.0, Formato.TEXTO), Col("Tren", 10.0, Formato.TEXTO), Col("Línea", 11.0, Formato.TEXTO),
+            "Resumen por línea", "AcuiMuestra — Resumen por línea", "Generado el $generado · ${r.muestras} muestras · talla de cosecha $talla mm",
+            listOf(Col("Centro", 26.0, Formato.TEXTO), Col("Tren", 10.0, Formato.TEXTO), Col("Línea", 11.0, Formato.TEXTO), Col("Estado", 20.0, Formato.TEXTO),
                 Col("Muestras", 10.0, Formato.ENTERO), Col("Individuos", 11.0, Formato.ENTERO), Col("Calibre prom. (mm)", 12.0, Formato.DECIMAL),
-                Col("En talla (%)", 10.0, Formato.ENTERO), Col("Ind./kg", 9.0, Formato.ENTERO), Col("Tiempo prom. (s)", 11.0, Formato.ENTERO)),
-            r.lineas.map { listOf(t(it.centro), t(it.tren), t(it.linea), n(it.muestras), n(it.choritos), n(it.calibreMm), n(it.enTallaPct), n(it.porKg), n(it.tiempoSeg)) },
-            listOf(Celda.Texto("Total"), Celda.Vacia, Celda.Vacia, n(r.muestras), n(r.choritos), n(r.calibreMm), n(r.enTallaPct), n(r.porKg), n(r.tiempoSeg))
+                Col("En talla (%)", 10.0, Formato.ENTERO), Col("Ind./kg", 9.0, Formato.ENTERO), Col("Tiempo prom. (s)", 11.0, Formato.ENTERO), Col("Rendimiento (kg/m)", 11.0, Formato.DECIMAL)),
+            r.lineas.map { listOf(t(it.centro), t(it.tren), t(it.linea), t(Interpretacion.estado(it.calibreMm, talla).etiqueta), n(it.muestras), n(it.choritos), n(it.calibreMm), n(it.enTallaPct), n(it.porKg), n(it.tiempoSeg), n(it.kgPorMetro)) },
+            listOf(Celda.Texto("Total"), Celda.Vacia, Celda.Vacia, Celda.Vacia, n(r.muestras), n(r.choritos), n(r.calibreMm), n(r.enTallaPct), n(r.porKg), n(r.tiempoSeg), n(r.lineas.mapNotNull { it.kgPorMetro }.takeIf { it.isNotEmpty() }?.average()))
         )
         return listOf(
             Hoja("Muestras", "AcuiMuestra — Registro de muestras", "Generado el $generado · ${orden.size} muestras", columnas, filas, total),

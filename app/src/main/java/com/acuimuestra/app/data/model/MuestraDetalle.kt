@@ -36,5 +36,6 @@ data class MuestraDetalle(
     val sueltos: Int? = null,
     val individuosPesados: Int? = null,
     val pesoIndividuosG: Double? = null,
-    val calibreDesvMm: Double? = null
+    val calibreDesvMm: Double? = null,
+    val tallaCosechaMm: Int? = null
 )

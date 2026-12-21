@@ -25,6 +25,12 @@ object Paleta {
     const val SOMBRA = 0xFFF2F4F6.toInt()
     const val ACENTO = 0xFF13689E.toInt()
     const val ALERTA = 0xFFB42318.toInt()
+    const val BAJO = 0xFFC98A00.toInt()
+    const val BIEN = 0xFF1F8A63.toInt()
+    const val NEUTRO = 0xFF5F6B76.toInt()
+    const val FONDO_BAJO = 0xFFFFF7E6.toInt()
+    const val FONDO_BIEN = 0xFFEAF6F1.toInt()
+    const val FONDO_NEUTRO = 0xFFF2F4F6.toInt()
     const val BLANCO = 0xFFFFFFFF.toInt()
 }
 
@@ -224,6 +230,54 @@ class Documento(
             y += h
         }
         y += 12f
+    }
+
+    fun conclusion(titulo: String, color: Int, fondo: Int, frases: List<String>, avisos: List<String> = emptyList()) {
+        val eTit = Estilo(11.5f, color, negrita = true)
+        val eFrase = Estilo(9f, Paleta.TEXTO)
+        val eAviso = Estilo(8.5f, Paleta.ALERTA)
+        val ancho = anchoUtil - 28f
+        val lineas = frases.flatMap { f -> envolver(f, eFrase, ancho - 10f).mapIndexed { i, l -> (if (i == 0) "•" else "") to l } }
+        val lineasAviso = avisos.flatMap { a -> envolver(a, eAviso, ancho - 10f).mapIndexed { i, l -> (if (i == 0) "!" else "") to l } }
+        val h = 14f + alto(eTit) + 4f + lineas.size * alto(eFrase) + (if (lineasAviso.isEmpty()) 0f else 6f + lineasAviso.size * alto(eAviso)) + 10f
+        asegurar(h)
+        ops += Op.Rect(MARGEN, y, ANCHO - MARGEN, y + h, fondo, null)
+        ops += Op.Rect(MARGEN, y, MARGEN + 4f, y + h, color, null)
+        var yy = y + 12f + eTit.tamano
+        texto(titulo, MARGEN + 16f, yy, eTit)
+        yy += 6f
+        lineas.forEach { (marca, l) ->
+            yy += alto(eFrase)
+            if (marca.isNotEmpty()) texto(marca, MARGEN + 16f, yy - 2f, eFrase)
+            texto(l, MARGEN + 26f, yy - 2f, eFrase)
+        }
+        if (lineasAviso.isNotEmpty()) yy += 6f
+        lineasAviso.forEach { (marca, l) ->
+            yy += alto(eAviso)
+            if (marca.isNotEmpty()) texto("⚠", MARGEN + 15f, yy - 2f, eAviso)
+            texto(l, MARGEN + 26f, yy - 2f, eAviso)
+        }
+        y += h + 12f
+    }
+
+    fun barras(etiquetas: List<String>, valores: List<Int>, colores: List<Int>, unidad: String = "choritos") {
+        val total = valores.sum().coerceAtLeast(1)
+        val maximo = valores.maxOrNull()?.coerceAtLeast(1) ?: 1
+        val eEt = Estilo(8.5f, Paleta.TEXTO)
+        val eVal = Estilo(8.5f, Paleta.TEXTO, negrita = true)
+        val anchoEt = 70f
+        val anchoVal = 92f
+        val largo = anchoUtil - anchoEt - anchoVal - 8f
+        val h = 16f
+        asegurar(valores.size * (h + 4f) + 8f)
+        etiquetas.zip(valores).forEachIndexed { i, (et, v) ->
+            texto(et, MARGEN + anchoEt - 6f, y + 11.5f, eEt, Alineacion.DERECHA)
+            ops += Op.Rect(MARGEN + anchoEt, y + 2f, MARGEN + anchoEt + largo, y + h - 2f, Paleta.SOMBRA, null)
+            if (v > 0) ops += Op.Rect(MARGEN + anchoEt, y + 2f, MARGEN + anchoEt + largo * v / maximo, y + h - 2f, colores.getOrElse(i) { Paleta.ACENTO }, null)
+            texto("$v $unidad (${Math.round(v * 100.0 / total)} %)", MARGEN + anchoEt + largo + 8f, y + 11.5f, eVal)
+            y += h + 4f
+        }
+        y += 8f
     }
 
     fun figura(id: Int, anchoPx: Int, altoPx: Int, altoMax: Float, leyenda: String) {

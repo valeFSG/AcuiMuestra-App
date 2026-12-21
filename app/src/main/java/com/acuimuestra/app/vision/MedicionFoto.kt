@@ -8,7 +8,7 @@ data class MedidaGuardada(
     val largoMm: Double,
     val eje: Eje? = null
 ) {
-    val rango get() = AnalisisFoto.rango(largoMm)
+    fun rango(tallaMm: Int) = AnalisisFoto.rango(largoMm, tallaMm)
 }
 
 data class Estimacion(val porKg: Int, val total: Int?, val enTalla: Int?)
@@ -47,9 +47,9 @@ object MedicionFoto {
         }
     }
 
-    fun distribucion(medidas: List<MedidaGuardada>): List<Int> {
-        val conteo = IntArray(AnalisisFoto.RANGOS.size)
-        medidas.forEach { conteo[AnalisisFoto.indiceRango(it.largoMm)]++ }
+    fun distribucion(medidas: List<MedidaGuardada>, tallaMm: Int): List<Int> {
+        val conteo = IntArray(4)
+        medidas.forEach { conteo[AnalisisFoto.indiceRango(it.largoMm, tallaMm)]++ }
         return conteo.toList()
     }
 

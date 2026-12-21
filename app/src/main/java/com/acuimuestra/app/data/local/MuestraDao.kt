@@ -59,7 +59,7 @@ interface MuestraDao {
         SELECT m.id, m.uuid, m.fechaHora, m.conteo, m.estado, m.sincronizada, m.tramoCm, m.observaciones,
                m.analisisIa, m.latitud, m.longitud, m.calibrePromedioMm, m.enTallaPct, m.pesoGramos,
                m.pesoTotalKg, m.duracionSeg, m.pesoEstimadoG,
-               m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm,
+               m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm, m.tallaCosechaMm,
                c.nombre AS centroNombre, t.nombre AS trenNombre,
                l.nombre AS lineaNombre, u.nombreVisible AS operadorNombre
         FROM muestras m
@@ -91,7 +91,7 @@ interface MuestraDao {
                m.calibrePromedioMm, m.calibreMinMm, m.calibreMaxMm, m.pesoGramos,
                m.estado, m.comentarioSupervisor, m.horaVerificada, m.sincronizada, m.conteoMarcado,
                m.analisisIa, m.latitud, m.longitud, m.precisionGpsM, m.urgente, m.enTallaPct, m.pesoTotalKg, m.medicionFoto, m.duracionSeg, m.pesoEstimadoG, m.fotosExtra,
-               m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm, c.nombre AS centroNombre, t.nombre AS trenNombre,
+               m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm, m.tallaCosechaMm, c.nombre AS centroNombre, t.nombre AS trenNombre,
                l.nombre AS lineaNombre, u.nombreVisible AS operadorNombre,
                r.nombreVisible AS revisorNombre
         FROM muestras m

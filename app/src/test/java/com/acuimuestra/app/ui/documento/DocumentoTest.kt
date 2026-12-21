@@ -24,7 +24,7 @@ class DocumentoTest {
 
     private fun detalle(n: Int) = Datos.detalle(EstadoRevision.VALIDADO).copy(
         id = n.toLong(), uuid = "9f3a2c$n-aa", fechaHora = 1_766_070_000_000 + n * 1_200_000L,
-        conteo = 40, calibrePromedioMm = 52.6, calibreMinMm = 41.0, calibreMaxMm = 63.5, enTallaPct = 72,
+        conteo = 40, tallaCosechaMm = 55, calibrePromedioMm = 52.6, calibreMinMm = 41.0, calibreMaxMm = 63.5, enTallaPct = 72,
         pesoGramos = 480.0, sueltos = 3, individuosPesados = 20, pesoIndividuosG = 250.0, calibreDesvMm = 4.8,
         medicionFoto = medicion, duracionSeg = 95, operadorNombre = "Valentina Santana", revisorNombre = "Carlos Delgado",
         centroNombre = "Centro Camanchaca Pilpilehue", trenNombre = "T4", lineaNombre = "PT40$n",
@@ -33,7 +33,7 @@ class DocumentoTest {
 
     private fun resumen(n: Int) = Datos.resumen(n.toLong(), EstadoRevision.VALIDADO, "Centro Camanchaca Pilpilehue").copy(
         uuid = "%08x".format(0x7c1e0000 + n), fechaHora = 1_766_070_000_000 + n * 1_200_000L, trenNombre = "T4", lineaNombre = "PT40${(n + 1) / 2}",
-        calibrePromedioMm = 50.0 + n, enTallaPct = 60 + n, pesoGramos = 480.0 + n * 10, duracionSeg = 80 + n * 5,
+        calibrePromedioMm = 50.0 + n, enTallaPct = 60 + n, tallaCosechaMm = 55, pesoGramos = 480.0 + n * 10, duracionSeg = 80 + n * 5,
         operadorNombre = "Valentina Santana", observaciones = if (n == 2) "Línea con desprendimiento visible" else ""
     )
 
@@ -56,7 +56,8 @@ class DocumentoTest {
         val p = ReporteJornada.maquetar(1_766_070_000_000, resumenes, detalles, medir, "18-12-2026 13:00",
             detalles.associate { it.id to (1200 to 1600) })
         val t = textos(p)
-        assertTrue(t.contains("Total jornada"))
+        assertTrue(t.contains("Total"))
+        assertTrue(t.any { it.contains("Bajo talla de cosecha") || it.contains("En talla de cosecha") })
         assertTrue(t.contains("REGISTRO FOTOGRÁFICO POR MUESTRA"))
         assertEquals(1, t.count { it == "Página ${p.size} de ${p.size}" })
         guardar("jornada", p)

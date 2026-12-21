@@ -13,7 +13,10 @@ data class Indicadores(
     val pocosPesados: Boolean,
     val pesoEstimadoMuestraG: Double?,
     val diferenciaPesoPct: Int?,
-    val desprendimientoPct: Double?
+    val desprendimientoPct: Double?,
+    val variacionPct: Int? = null,
+    val kgPorMetro: Double? = null,
+    val kgComercialPorMetro: Double? = null
 ) {
     val vacio: Boolean
         get() = medidos == null && pesoUnitarioG == null && desprendimientoPct == null
@@ -34,6 +37,13 @@ object Metodologia {
         if (individuos == null || pesoG == null || individuos <= 0 || pesoG <= 0.0) null
         else redondear(pesoG / individuos)
 
+    fun variacion(promedioMm: Double?, desviacionMm: Double?): Int? =
+        if (promedioMm == null || desviacionMm == null || promedioMm <= 0.0) null else Math.round(desviacionMm * 100 / promedioMm).toInt()
+
+    fun kgPorMetro(pesoMuestraG: Double?, tramoCm: Int?): Double? =
+        if (pesoMuestraG == null || tramoCm == null || pesoMuestraG <= 0.0 || tramoCm <= 0) null
+        else Math.round(pesoMuestraG / tramoCm * 100.0 / 1000.0 * 100) / 100.0
+
     fun desprendimiento(sueltos: Int?, total: Int?): Double? =
         if (sueltos == null || total == null || total <= 0 || sueltos < 0 || sueltos > total) null
         else redondear(sueltos * 100.0 / total)
@@ -45,7 +55,8 @@ object Metodologia {
         pesoMuestraG: Double?,
         individuosPesados: Int?,
         pesoIndividuosG: Double?,
-        sueltos: Int?
+        sueltos: Int?,
+        tramoCm: Int? = null
     ): Indicadores {
         val unitario = pesoUnitario(individuosPesados, pesoIndividuosG)
         val estimado = if (unitario != null && conteo != null && conteo > 0) redondear(unitario * conteo) else null
@@ -63,7 +74,14 @@ object Metodologia {
             pesoEstimadoMuestraG = estimado,
             diferenciaPesoPct = diferencia,
             desprendimientoPct = desprendimiento(sueltos, conteo)
-        )
+        ).conRendimiento(pesoMuestraG, tramoCm, enTallaPct).let { i ->
+            i.copy(variacionPct = variacion(i.promedioMm, i.desviacionMm))
+        }
+    }
+
+    private fun Indicadores.conRendimiento(pesoMuestraG: Double?, tramoCm: Int?, enTallaPct: Int?): Indicadores {
+        val kg = kgPorMetro(pesoMuestraG, tramoCm)
+        return copy(kgPorMetro = kg, kgComercialPorMetro = if (kg != null && enTallaPct != null) Math.round(kg * enTallaPct) / 100.0 else null)
     }
 
     fun guardado(
@@ -75,17 +93,19 @@ object Metodologia {
         pesoMuestraG: Double?,
         individuosPesados: Int?,
         pesoIndividuosG: Double?,
-        sueltos: Int?
+        sueltos: Int?,
+        tramoCm: Int? = null
     ): Indicadores {
-        val base = calcular(emptyList(), null, conteo, pesoMuestraG, individuosPesados, pesoIndividuosG, sueltos)
+        val base = calcular(emptyList(), null, conteo, pesoMuestraG, individuosPesados, pesoIndividuosG, sueltos, tramoCm)
         val n = medidos?.takeIf { it > 0 }
         return base.copy(
             medidos = n,
             promedioMm = if (n != null) promedioMm else null,
             desviacionMm = if (n != null) desviacionMm else null,
             fueraCalibrePct = if (n != null) enTallaPct?.let { 100 - it } else null,
-            pocosMedidos = n != null && n < MIN_MEDIDOS
-        )
+            pocosMedidos = n != null && n < MIN_MEDIDOS,
+            variacionPct = if (n != null) variacion(promedioMm, desviacionMm) else null
+        ).conRendimiento(pesoMuestraG, tramoCm, if (n != null) enTallaPct else null)
     }
 
     private fun redondear(v: Double) = Math.round(v * 10) / 10.0

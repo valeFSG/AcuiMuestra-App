@@ -102,6 +102,7 @@ class SincronizacionRepository(
             individuosPesados = remota.individuosPesados ?: local?.individuosPesados,
             pesoIndividuosG = remota.pesoIndividuosG ?: local?.pesoIndividuosG,
             calibreDesvMm = remota.calibreDesvMm ?: local?.calibreDesvMm,
+            tallaCosechaMm = remota.tallaCosechaMm ?: local?.tallaCosechaMm,
             fotosExtra = local?.fotosExtra,
             pesoGramos = remota.pesoGramos,
             estado = remota.estado,
@@ -189,5 +190,6 @@ fun MuestraPendiente.aEnvio() = MuestraEnvio(
     individuosPesados = muestra.individuosPesados,
     pesoIndividuosG = muestra.pesoIndividuosG,
     calibreDesvMm = muestra.calibreDesvMm,
+    tallaCosechaMm = muestra.tallaCosechaMm,
     urgente = muestra.urgente
 )

@@ -22,7 +22,7 @@ import java.util.Locale
 
 fun MuestraDetalle.indicadores(): Indicadores = Metodologia.guardado(
     MedicionFoto.decodificar(medicionFoto).size,
-    calibrePromedioMm, calibreDesvMm, enTallaPct, conteo, pesoGramos, individuosPesados, pesoIndividuosG, sueltos
+    calibrePromedioMm, calibreDesvMm, enTallaPct, conteo, pesoGramos, individuosPesados, pesoIndividuosG, sueltos, tramoCm
 )
 
 fun numero(v: Double): String = String.format(Locale("es", "CL"), "%.1f", v)
@@ -30,12 +30,15 @@ fun numero(v: Double): String = String.format(Locale("es", "CL"), "%.1f", v)
 fun lineasMetodologia(i: Indicadores): List<Pair<String, String>> = listOfNotNull(
     i.medidos?.let { "Individuos medidos" to "$it" },
     i.promedioMm?.let { p -> "Talla promedio" to (numero(p) + (i.desviacionMm?.let { " ± ${numero(it)}" } ?: "") + " mm") },
-    i.fueraCalibrePct?.let { "Fuera de calibre comercial" to "$it %" },
+    i.variacionPct?.let { "Variación del calibre (CV)" to "$it %" },
+    i.fueraCalibrePct?.let { "Bajo talla de cosecha" to "$it %" },
     i.pesoUnitarioG?.let { "Peso promedio por unidad" to "${numero(it)} g" },
     i.pesoEstimadoMuestraG?.let { e ->
         "Peso estimado de la muestra" to ("${numero(e)} g" + (i.diferenciaPesoPct?.let { d -> " (${if (d > 0) "+" else ""}$d % vs balanza)" } ?: ""))
     },
-    i.desprendimientoPct?.let { "Desprendimiento" to "${numero(it)} %" }
+    i.desprendimientoPct?.let { "Desprendimiento" to "${numero(it)} %" },
+    i.kgPorMetro?.let { "Rendimiento" to "${String.format(Locale("es", "CL"), "%.2f", it)} kg por metro de cuelga" },
+    i.kgComercialPorMetro?.let { "Con calibre comercial" to "${String.format(Locale("es", "CL"), "%.2f", it)} kg por metro (aprox.)" }
 )
 
 fun avisosMetodologia(i: Indicadores): List<String> = listOfNotNull(

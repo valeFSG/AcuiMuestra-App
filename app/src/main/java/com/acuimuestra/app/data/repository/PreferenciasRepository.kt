@@ -3,6 +3,7 @@ package com.acuimuestra.app.data.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.acuimuestra.app.data.model.Ubicacion
@@ -19,6 +20,8 @@ enum class ModoTema {
 interface MemoriaUbicacion {
     suspend fun ultimaUbicacion(): Ubicacion?
     suspend fun recordarUbicacion(ubicacion: Ubicacion)
+    suspend fun tallaCosecha(): Int? = null
+    suspend fun recordarTallaCosecha(mm: Int) {}
 }
 
 class PreferenciasRepository(private val dataStore: DataStore<Preferences>) : MemoriaUbicacion {
@@ -49,7 +52,14 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) : Me
         }
     }
 
+    override suspend fun tallaCosecha(): Int? = dataStore.data.first()[CLAVE_TALLA]
+
+    override suspend fun recordarTallaCosecha(mm: Int) {
+        dataStore.edit { it[CLAVE_TALLA] = mm }
+    }
+
     companion object {
+        internal val CLAVE_TALLA = intPreferencesKey("talla_cosecha_mm")
         internal val CLAVE_MODO_TEMA = stringPreferencesKey("modo_tema")
         internal val CLAVE_CENTRO = longPreferencesKey("ultimo_centro")
         internal val CLAVE_TREN = longPreferencesKey("ultimo_tren")
