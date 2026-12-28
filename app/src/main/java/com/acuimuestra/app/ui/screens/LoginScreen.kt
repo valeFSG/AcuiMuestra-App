@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -78,10 +79,9 @@ private data class PerfilLogin(
 )
 
 private val perfiles = listOf(
-    PerfilLogin("Camila Rojas", "Operadora de muestreo", "operador", Icons.Outlined.Engineering, AzulContenedor, AzulPrincipal, AzulProfundo),
-    PerfilLogin("Diego Muñoz", "Operador de muestreo", "operador2", Icons.Outlined.Engineering, AzulContenedor, AzulPrincipal, AzulProfundo),
-    PerfilLogin("Andrea Soto", "Supervisora técnica", "supervisor", Icons.AutoMirrored.Outlined.FactCheck, VerdeContenedor, VerdeSecundario, VerdeOscuro),
-    PerfilLogin("Felipe Vargas", "Analista de datos", "analista", Icons.Outlined.BarChart, AmbarContenedor, AmbarOscuro, AmbarOscuro)
+    PerfilLogin("Operador", "Registro de muestras en terreno", "operador", Icons.Outlined.Engineering, AzulContenedor, AzulPrincipal, AzulProfundo),
+    PerfilLogin("Supervisor", "Revisión y validación", "supervisor", Icons.AutoMirrored.Outlined.FactCheck, VerdeContenedor, VerdeSecundario, VerdeOscuro),
+    PerfilLogin("Analista", "Panel e informes", "analista", Icons.Outlined.BarChart, AmbarContenedor, AmbarOscuro, AmbarOscuro)
 )
 
 private const val DURACION_INTRO_MS = 1600L
@@ -196,6 +196,20 @@ fun LoginScreen(
                                 ) { EtiquetaVolver("Cambiar perfil") }
 
                                 TarjetaPerfil(perfil, seleccionada = true, onClick = {})
+
+                                OutlinedTextField(
+                                    value = estado.trabajador,
+                                    onValueChange = viewModel::onTrabajadorChange,
+                                    label = { Text("¿Quién trabaja hoy?") },
+                                    placeholder = { Text("Tu nombre y apellido") },
+                                    singleLine = true,
+                                    enabled = !estado.cargando,
+                                    shape = RoundedCornerShape(14.dp),
+                                    leadingIcon = { Icon(Icons.Outlined.Engineering, contentDescription = null) },
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                                    supportingText = { Text("Queda registrado en cada muestra que hagas") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
 
                                 OutlinedTextField(
                                     value = estado.clave,

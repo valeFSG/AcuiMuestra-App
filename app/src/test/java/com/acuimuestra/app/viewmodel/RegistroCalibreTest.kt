@@ -61,9 +61,11 @@ class RegistroCalibreTest {
         every { catalogo.trenes(any()) } returns flowOf(listOf(Tren(1, 1, "Tren 1")))
         every { catalogo.lineas(any()) } returns flowOf(listOf(Linea(1, 1, "Línea 1")))
         every { usuarios.usuarioActual } returns sesion
+        every { usuarios.trabajador } returns MutableStateFlow("Valentina Santana")
         coEvery { reloj.ahora() } returns HoraRegistro(millis = 5_000, verificada = true)
         coEvery { catalogo.resolver(any(), any(), any()) } returns com.acuimuestra.app.data.model.Ubicacion(1, 1, 1)
         coEvery { repositorio.datosPeso(any(), any()) } returns emptyList()
+        every { repositorio.cuelgasPatron() } returns flowOf(emptyList())
         viewModel = RegistroViewModel(repositorio, catalogo, usuarios, reloj, null, null, object : DetectorChoritosLocal {
             override suspend fun analizar(fotoUri: String) = foto
         })

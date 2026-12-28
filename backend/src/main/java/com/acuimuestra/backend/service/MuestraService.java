@@ -199,6 +199,18 @@ public class MuestraService {
         m.setPesoIndividuosG(req.pesoIndividuosG());
         m.setCalibreDesvMm(req.calibreDesvMm());
         m.setTallaCosechaMm(req.tallaCosechaMm());
+        m.setNombreTrabajador(req.nombreTrabajador());
+        m.setTipoMuestreo(req.tipoMuestreo());
+        m.setCuelgaPatron(req.cuelgaPatron());
+        m.setLargoCuelgaM(req.largoCuelgaM());
+        m.setPesoMallaG(req.pesoMallaG());
+        m.setPesosSubmuestras(req.pesosSubmuestras());
+        m.setMermaPesoG(req.mermaPesoG());
+        m.setMermaRotos(req.mermaRotos());
+        m.setMermaVacios(req.mermaVacios());
+        m.setMermaOtros(req.mermaOtros());
+        m.setMedidos(req.medidos());
+        m.setAnchoPromedioMm(req.anchoPromedioMm());
         if (req.latitud() != null && req.longitud() != null) {
             m.setUbicacionGps(req.latitud(), req.longitud(), req.precisionGpsM());
         }

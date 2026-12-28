@@ -50,7 +50,7 @@ class DashboardViewModel(muestraRepository: MuestraRepository) : ViewModel() {
     }
 }
 
-fun MuestraResumen.nombreLinea(): String = "$centroNombre · $trenNombre · $lineaNombre"
+fun MuestraResumen.nombreLinea(): String = "$centroNombre · $lineaNombre"
 
 fun calcularDashboard(muestras: List<MuestraResumen>, elegida: String?): DashboardUiState {
     val lineas = muestras.map { it.nombreLinea() }.distinct().sorted()

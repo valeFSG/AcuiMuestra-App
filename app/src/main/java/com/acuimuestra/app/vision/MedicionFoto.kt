@@ -6,7 +6,8 @@ import kotlin.math.roundToInt
 data class MedidaGuardada(
     val x1: Float, val y1: Float, val x2: Float, val y2: Float,
     val largoMm: Double,
-    val eje: Eje? = null
+    val eje: Eje? = null,
+    val anchoMm: Double? = null
 ) {
     fun rango(tallaMm: Int) = AnalisisFoto.rango(largoMm, tallaMm)
 }
@@ -28,7 +29,7 @@ object MedicionFoto {
             base + String.format(
                 Locale.US, ",%.4f,%.4f,%.4f,%.4f",
                 e.ax / foto.ancho, e.ay / foto.alto, e.bx / foto.ancho, e.by / foto.alto
-            )
+            ) + (m.anchoMm?.let { String.format(Locale.US, ",%.1f", it) } ?: "")
         }
     }
 
@@ -38,9 +39,10 @@ object MedicionFoto {
             val v = parte.split(',').mapNotNull { it.trim().toDoubleOrNull() }
             when (v.size) {
                 5 -> MedidaGuardada(v[0].toFloat(), v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4])
-                9 -> MedidaGuardada(
+                9, 10 -> MedidaGuardada(
                     v[0].toFloat(), v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4],
-                    Eje(v[5].toFloat(), v[6].toFloat(), v[7].toFloat(), v[8].toFloat())
+                    Eje(v[5].toFloat(), v[6].toFloat(), v[7].toFloat(), v[8].toFloat()),
+                    v.getOrNull(9)
                 )
                 else -> null
             }

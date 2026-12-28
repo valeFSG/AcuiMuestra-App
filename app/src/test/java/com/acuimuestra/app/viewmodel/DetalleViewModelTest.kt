@@ -294,4 +294,19 @@ class DetalleViewModelTest {
         muestra.value = Datos.detalle().copy(fotoUri = null)
         assertFalse(estado.puedeAnalizar)
     }
+
+    @Test
+    fun cuelgaPatron_cargaSuEvolucion() = runTest {
+        coEvery { muestraRepository.historialCuelga("CP-1") } returns listOf(
+            Datos.resumen(1).copy(fechaHora = 0L, calibrePromedioMm = 40.0),
+            Datos.resumen(2).copy(fechaHora = 2_630_000_000L, calibrePromedioMm = 43.0)
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.evolucion.collect {} }
+        assertTrue(viewModel.evolucion.value.isEmpty())
+
+        muestra.value = Datos.detalle().copy(cuelgaPatron = "CP-1")
+        val puntos = viewModel.evolucion.value
+        assertEquals(2, puntos.size)
+        assertEquals(3.0, puntos[1].crecimientoMm!!, 0.01)
+    }
 }

@@ -54,6 +54,7 @@ class RegistroDetectorTest {
     fun preparar() {
         every { catalogo.centros() } returns flowOf(listOf(Centro(1, "Centro Ficticio Norte")))
         every { usuarios.usuarioActual } returns sesion
+        every { usuarios.trabajador } returns MutableStateFlow("Valentina Santana")
         viewModel = crear(object : DetectorChoritosLocal {
             override suspend fun analizar(fotoUri: String) = respuesta(fotoUri)
         })
@@ -61,7 +62,7 @@ class RegistroDetectorTest {
     }
 
     private fun crear(detector: DetectorChoritosLocal?) = RegistroViewModel(
-        mockk<MuestraRepository>(), catalogo, usuarios, mockk<RelojRed>(), null, null, detector
+        mockk<MuestraRepository> { every { cuelgasPatron() } returns flowOf(emptyList()) }, catalogo, usuarios, mockk<RelojRed>(), null, null, detector
     )
 
     private fun TestScope.observar() {

@@ -21,10 +21,10 @@ public class DatosIniciales {
     CommandLineRunner cargarDatos(UsuarioRepository usuarios, MuestraRepository muestras) {
         return args -> {
             List.of(
-                    new Usuario("operador", "Camila Rojas", Rol.OPERADOR),
-                    new Usuario("operador2", "Diego Muñoz", Rol.OPERADOR),
-                    new Usuario("supervisor", "Andrea Soto", Rol.SUPERVISOR),
-                    new Usuario("analista", "Felipe Vargas", Rol.ANALISTA)
+                    new Usuario("operador", "Operador", Rol.OPERADOR),
+                    new Usuario("operador2", "Operador 2", Rol.OPERADOR),
+                    new Usuario("supervisor", "Supervisor", Rol.SUPERVISOR),
+                    new Usuario("analista", "Analista", Rol.ANALISTA)
             ).forEach(base -> usuarios.findByNombreUsuario(base.getNombreUsuario()).ifPresentOrElse(
                     existente -> {
                         existente.actualizar(base.getNombre(), base.getRol());

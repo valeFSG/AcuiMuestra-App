@@ -69,11 +69,11 @@ object ExportadorPdf {
         ))
         d.seccion("Muestras registradas")
         d.tabla(
-            listOf(Columna("Código", 58f), Columna("Fecha y hora", 78f), Columna("Centro", 84f), Columna("Tren", 40f),
+            listOf(Columna("Código", 58f), Columna("Fecha y hora", 78f), Columna("Centro", 124f),
                 Columna("Línea", 50f), Columna("Tramo cm", 46f, Alineacion.DERECHA), Columna("Conteo", 42f, Alineacion.DERECHA),
                 Columna("Ind./m", 42f, Alineacion.DERECHA), Columna("Estado", 62f)),
             datos.muestras.map { m ->
-                listOf(codigoMuestra(m.uuid), m.fechaHora.comoFechaHora(), m.centroNombre, m.trenNombre, m.lineaNombre,
+                listOf(codigoMuestra(m.uuid), m.fechaHora.comoFechaHora(), m.centroNombre, m.lineaNombre,
                     "${m.tramoCm}", "${m.conteo}", densidadTexto(m.conteo, m.tramoCm).removeSuffix(" ind/m"), m.estado.etiqueta())
             },
             total = listOf("Total", "", "", "", "", "", miles(datos.totalIndividuos), "", "")

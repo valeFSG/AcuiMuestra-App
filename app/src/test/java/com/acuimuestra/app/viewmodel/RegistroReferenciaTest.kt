@@ -49,8 +49,9 @@ class RegistroReferenciaTest {
         val reloj = mockk<RelojRed>()
         every { catalogo.centros() } returns flowOf(listOf(Centro(1, "Centro Ficticio Norte")))
         every { usuarios.usuarioActual } returns MutableStateFlow<Usuario?>(Datos.operador)
+        every { usuarios.trabajador } returns MutableStateFlow("Valentina Santana")
         coEvery { reloj.ahora() } returns HoraRegistro(millis = 5_000, verificada = true)
-        return RegistroViewModel(mockk<MuestraRepository>(), catalogo, usuarios, reloj, null, null, object : DetectorChoritosLocal {
+        return RegistroViewModel(mockk<MuestraRepository> { every { cuelgasPatron() } returns flowOf(emptyList()) }, catalogo, usuarios, reloj, null, null, object : DetectorChoritosLocal {
             override suspend fun analizar(fotoUri: String) = foto
         })
     }

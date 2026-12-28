@@ -1,5 +1,14 @@
 package com.acuimuestra.app.ui
 
+import com.acuimuestra.app.ui.components.lineasForma
+import com.acuimuestra.app.ui.components.forma
+import com.acuimuestra.app.ui.documento.Alineacion
+import com.acuimuestra.app.ui.documento.Columna
+import com.acuimuestra.app.ui.components.filasEvolucion
+import com.acuimuestra.app.ui.components.lineasBalance
+import com.acuimuestra.app.ui.components.balance
+import com.acuimuestra.app.calculo.Rendimiento
+import com.acuimuestra.app.calculo.PuntoEvolucion
 import com.acuimuestra.app.ui.components.avisosMetodologia
 import com.acuimuestra.app.ui.components.indicadores
 import com.acuimuestra.app.ui.components.lineasMetodologia
@@ -33,6 +42,7 @@ import com.acuimuestra.app.calculo.duracionTexto
 import java.io.File
 import com.acuimuestra.app.calculo.EstadoTalla
 import com.acuimuestra.app.calculo.Interpretacion
+import com.acuimuestra.app.calculo.Metodologia
 import com.acuimuestra.app.ui.documento.Paleta
 import com.acuimuestra.app.ui.documento.Documento
 import com.acuimuestra.app.ui.documento.Estilo
@@ -51,12 +61,15 @@ object ReporteMuestra {
         val lon = m.longitud
         val ia = m.analisis
         val medidas = MedicionFoto.decodificar(m.medicionFoto)
-        val estimacion = MedicionFoto.estimar(m.conteo, m.pesoGramos ?: m.pesoEstimadoG, m.pesoTotalKg, m.enTallaPct)
+        val estimacion = MedicionFoto.estimar(
+            m.conteo, Metodologia.pesoEfectivo(m.pesoGramos, m.pesoEstimadoG, m.individuosPesados, m.pesoIndividuosG, m.conteo), m.pesoTotalKg, m.enTallaPct
+        )
         val talla = AnalisisFoto.tallaGuardada(m.tallaCosechaMm)
         return listOfNotNull(
             SeccionReporte(
                 "Identificación", listOf(
                     "Código" to codigoMuestra(m.uuid),
+                    "Tipo de muestreo" to Rendimiento.tipoNormalizado(m.tipoMuestreo) + (m.cuelgaPatron?.let { " · cuelga $it" } ?: ""),
                     "Estado" to m.estado.etiqueta(),
                     "Prioridad" to if (m.urgente) "Urgente" else "Normal",
                     "Fecha y hora" to m.fechaHora.comoFechaHora() +
@@ -66,7 +79,7 @@ object ReporteMuestra {
             SeccionReporte(
                 "Ubicación", listOf(
                     "Centro de cultivo" to m.centroNombre,
-                    "Tren · Línea" to "${m.trenNombre} · ${m.lineaNombre}",
+                    "Línea" to m.lineaNombre,
                     "Coordenadas GPS" to if (lat != null && lon != null)
                         textoPosicion(PosicionGps(lat, lon, m.precisionGpsM)) else "Sin GPS",
                 ) + if (lat != null && lon != null) listOf("Mapa" to enlaceMapa(lat, lon)) else emptyList()
@@ -75,6 +88,7 @@ object ReporteMuestra {
                 "Medición", listOfNotNull(
                     "Tramo muestreado" to "${m.tramoCm} cm",
                     "Conteo" to "${m.conteo} individuos",
+                    (m.medidos ?: medidas.size.takeIf { it > 0 })?.let { "Medidos para calibre" to "$it individuos" },
                     m.conteoMarcado?.let { "Conteo asistido" to "$it marcas sobre la foto" },
                     "Densidad" to densidadTexto(m.conteo, m.tramoCm),
                     "Calibre promedio" to (m.calibrePromedioMm?.let { "${decimal(it)} mm" } ?: "No registrado"),
@@ -83,13 +97,20 @@ object ReporteMuestra {
                     "Talla de cosecha" to "${decimal(talla / 10.0)} cm ($talla mm, según cliente)",
                     m.enTallaPct?.let { "En talla (≥ $talla mm)" to "$it %" },
                     m.calibreDesvMm?.let { "Desviación estándar" to "${decimal(it)} mm" },
+                    *lineasForma(m.forma()).toTypedArray(),
                     "Peso muestra" to (m.pesoGramos?.let { "${decimal(it)} g" } ?: "No registrado"),
                     m.pesoEstimadoG?.let { "Peso estimado por calibre" to "${decimal(it)} g" },
+                    (if (m.pesoGramos == null && m.pesoEstimadoG == null)
+                        Metodologia.pesoEfectivo(null, null, m.individuosPesados, m.pesoIndividuosG, m.conteo) else null)
+                        ?.let { "Peso estimado (peso unitario × conteo)" to "${decimal(it)} g" },
                     m.duracionSeg?.let { "Tiempo de registro" to duracionTexto(it) },
                     m.fotosExtra?.let { extra -> "Fotografías" to "${extra.lines().size + 1} fotos" },
                     "Observaciones" to m.observaciones.ifBlank { "Sin observaciones" }
                 )
             ),
+            m.balance().takeUnless { it.vacio }?.let { lineasBalance(it, m.mermaRotos, m.mermaVacios, m.mermaOtros) }?.takeIf { it.isNotEmpty() }?.let {
+                SeccionReporte("Balance de la malla y merma (cuelga de ${decimal(m.balance().largoCuelgaM)} m)", it)
+            },
             m.indicadores().let { i ->
                 val lineas = lineasMetodologia(i).filter { it.first != "Talla promedio" && it.first != "Individuos medidos" }
                 if (lineas.isEmpty()) null else SeccionReporte("Indicadores del muestreo", lineas)
@@ -147,10 +168,21 @@ object ReporteMuestra {
         "Desprendimiento" to "Porcentaje de choritos que venían sueltos en la muestra.",
         "Variación del calibre (CV)" to "Desviación dividida por el promedio. Mientras más bajo, más parejo es el calibre de la cuelga.",
         "Rendimiento" to "Kilos de chorito por metro de cuelga, calculado con el peso de la muestra y el tramo muestreado.",
-        "Densidad" to "Choritos por metro de cuelga, según el tramo muestreado."
+        "Densidad" to "Choritos por metro de cuelga, según el tramo muestreado.",
+        "Relación ancho/largo" to "Ancho dividido por el largo de la concha. Sobre 60 % el chorito es más redondeado (más gordito) y suele tener más carne; bajo 50 % es alargado.",
+        "Índice peso/tamaño" to "Peso unitario dividido por largo × ancho² (en cm). Más alto = más peso para el mismo tamaño de concha. Es referencial hasta calibrarlo con rendimiento de carne cocida.",
+        "Merma" to "Choritos desechados al procesar la malla (rotos, vacíos u otros). Se lleva a metro y a cuelga completa.",
+        "Medidos para calibre" to "Choritos medidos uno por uno en las fotos. Es una submuestra de los contados: los amontonados o cortados se cuentan, pero no se miden.",
+        "Sin procesar / diferencia" to "Peso de la malla menos submuestras y merma. Si se procesó todo, debería ser cercano a cero (agua, biso)."
     )
 
-    fun maquetar(m: MuestraDetalle, medir: (String, Estilo) -> Float, generado: String, foto: Pair<Int, Int>?): List<List<Op>> {
+    fun maquetar(
+        m: MuestraDetalle,
+        medir: (String, Estilo) -> Float,
+        generado: String,
+        foto: Pair<Int, Int>?,
+        evolucion: List<PuntoEvolucion> = emptyList()
+    ): List<List<Op>> {
         val d = Documento(
             "Reporte de muestra",
             "N° ${codigoMuestra(m.uuid)} · ${m.fechaHora.comoFechaHora()}",
@@ -159,10 +191,10 @@ object ReporteMuestra {
         val talla = AnalisisFoto.tallaGuardada(m.tallaCosechaMm)
         val medidas = MedicionFoto.decodificar(m.medicionFoto)
         val i = m.indicadores()
-        val porKg = (m.pesoGramos ?: m.pesoEstimadoG)?.takeIf { it > 0 && m.conteo > 0 }?.let { Math.round(m.conteo / (it / 1000.0)).toInt() }
+        val porKg = Metodologia.porKg(Metodologia.pesoEfectivo(m.pesoGramos, m.pesoEstimadoG, m.individuosPesados, m.pesoIndividuosG, m.conteo), m.conteo)
         val diag = Interpretacion.muestra(talla, m.calibrePromedioMm, m.enTallaPct, medidas.size.takeIf { it > 0 }, m.conteo, porKg, i)
         val (color, fondo) = coloresEstado(diag.estado)
-        d.conclusion("${m.lineaNombre} (${m.trenNombre}) — ${diag.titulo}", color, fondo, diag.frases, diag.avisos)
+        d.conclusion("Línea ${m.lineaNombre} — ${diag.titulo}", color, fondo, diag.frases, diag.avisos)
         d.kpis(listOf(
             Kpi("Conteo", "${m.conteo}", "choritos"),
             Kpi("Calibre promedio", m.calibrePromedioMm?.let { decimal(it / 10) } ?: "—", "cm"),
@@ -180,6 +212,14 @@ object ReporteMuestra {
             d.seccion(s.titulo, minOf(40f + s.datos.size * 22f, 260f))
             d.datos(s.datos)
         }
+        if (m.cuelgaPatron != null && evolucion.isNotEmpty()) {
+            d.seccion("Evolución de la cuelga patrón ${m.cuelgaPatron}", 100f)
+            d.tabla(
+                listOf(Columna("Fecha", 70f), Columna("Calibre mm", 60f, Alineacion.DERECHA), Columna("Crecimiento mm", 70f, Alineacion.DERECHA),
+                    Columna("mm/mes", 55f, Alineacion.DERECHA), Columna("% en talla", 60f, Alineacion.DERECHA), Columna("Ch./kg", 55f, Alineacion.DERECHA)),
+                filasEvolucion(evolucion)
+            )
+        }
         d.seccion("Cómo leer este informe", 120f)
         d.datos(GLOSARIO)
         d.firmas(listOf("Operador de muestreo" to m.operadorNombre, "Supervisor" to (m.revisorNombre ?: " ")))
@@ -194,9 +234,9 @@ object ReporteMuestra {
         EstadoTalla.SIN_CALIBRE -> Paleta.NEUTRO to Paleta.FONDO_NEUTRO
     }
 
-    fun generar(context: Context, m: MuestraDetalle): File {
+    fun generar(context: Context, m: MuestraDetalle, evolucion: List<PuntoEvolucion> = emptyList()): File {
         val foto = cargarFoto(context, m.fotoUri)
-        val paginas = maquetar(m, PdfAndroid.medir, System.currentTimeMillis().comoFechaHora(), foto?.let { it.width to it.height })
+        val paginas = maquetar(m, PdfAndroid.medir, System.currentTimeMillis().comoFechaHora(), foto?.let { it.width to it.height }, evolucion)
         val archivo = File(File(context.cacheDir, "exportes"), "muestra_${codigoMuestra(m.uuid)}.pdf")
         try {
             return PdfAndroid.escribir(context, paginas, archivo, mapOf(1 to { c: Canvas, r: RectF ->

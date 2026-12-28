@@ -93,7 +93,7 @@ object SegmentacionOscura {
                     ((s.x0 + minX) / e).toFloat(), ((s.y0 + minY) / e).toFloat(),
                     ((s.x0 + maxX + 1) / e).toFloat(), ((s.y0 + maxY + 1) / e).toFloat(),
                     1f,
-                    Eje((ax / e).toFloat(), (ay / e).toFloat(), (bx / e).toFloat(), (by / e).toFloat())
+                    Eje((ax / e).toFloat(), (ay / e).toFloat(), (bx / e).toFloat(), (by / e).toFloat(), (ej.ancho / e).toFloat())
                 )
                 partes += Parte(caja, area, ej.largo, ej.ancho)
             }

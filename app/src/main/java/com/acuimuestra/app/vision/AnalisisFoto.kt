@@ -14,7 +14,7 @@ enum class AvisoFoto(val texto: String) {
 
 enum class Rango { CHICO, EN_TALLA, GRANDE }
 
-data class Medicion(val indice: Int, val caja: Caja, val largoMm: Double) {
+data class Medicion(val indice: Int, val caja: Caja, val largoMm: Double, val anchoMm: Double? = null) {
     fun rango(tallaMm: Int) = AnalisisFoto.rango(largoMm, tallaMm)
 }
 
@@ -26,7 +26,8 @@ data class Calibre(
     val medidos: Int,
     val mediciones: List<Medicion> = emptyList(),
     val distribucion: List<Int> = emptyList(),
-    val tallaMm: Int = AnalisisFoto.TALLA_COSECHA_MM
+    val tallaMm: Int = AnalisisFoto.TALLA_COSECHA_MM,
+    val anchoPromedioMm: Double? = null
 )
 
 object AnalisisFoto {
@@ -93,7 +94,7 @@ object AnalisisFoto {
     fun mediciones(foto: FotoAnalizada, pixelesPorCm: Double, excluidas: Set<Int>): List<Medicion> {
         if (pixelesPorCm <= 0.0) return emptyList()
         return foto.cajas.mapIndexedNotNull { i, caja ->
-            if (i in excluidas) null else Medicion(i, caja, redondear(caja.largoPx / pixelesPorCm * 10.0))
+            if (i in excluidas) null else Medicion(i, caja, redondear(caja.largoPx / pixelesPorCm * 10.0), caja.anchoChoritoPx?.let { redondear(it / pixelesPorCm * 10.0) })
         }
     }
 
@@ -117,7 +118,8 @@ object AnalisisFoto {
             medidos = largos.size,
             mediciones = mediciones,
             distribucion = distribucion.toList(),
-            tallaMm = tallaMm
+            tallaMm = tallaMm,
+            anchoPromedioMm = mediciones.mapNotNull { it.anchoMm }.takeIf { it.isNotEmpty() }?.let { redondear(it.average()) }
         )
     }
 

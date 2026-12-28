@@ -103,7 +103,7 @@ fun JornadaScreen(onVolver: () -> Unit, viewModel: JornadaViewModel = viewModel(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        Text("${l.tren} · ${l.linea}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Línea ${l.linea}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(
                             "${l.muestras} muestras · ${l.choritos} choritos" +
                                 (l.calibreMm?.let { " · ${String.format(local, "%.1f", it)} mm" } ?: "") +

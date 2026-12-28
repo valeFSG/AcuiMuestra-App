@@ -37,6 +37,12 @@ object Metodologia {
         if (individuos == null || pesoG == null || individuos <= 0 || pesoG <= 0.0) null
         else redondear(pesoG / individuos)
 
+    fun pesoEfectivo(pesoG: Double?, pesoEstimadoG: Double?, individuos: Int?, pesoIndividuosG: Double?, conteo: Int): Double? =
+        pesoG ?: pesoEstimadoG ?: pesoUnitario(individuos, pesoIndividuosG)?.takeIf { conteo > 0 }?.let { Math.round(it * conteo * 10) / 10.0 }
+
+    fun porKg(peso: Double?, conteo: Int): Int? =
+        peso?.takeIf { it > 0 && conteo > 0 }?.let { Math.round(conteo / (it / 1000.0)).toInt() }
+
     fun variacion(promedioMm: Double?, desviacionMm: Double?): Int? =
         if (promedioMm == null || desviacionMm == null || promedioMm <= 0.0) null else Math.round(desviacionMm * 100 / promedioMm).toInt()
 

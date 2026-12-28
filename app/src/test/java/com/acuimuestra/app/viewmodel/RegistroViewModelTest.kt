@@ -1,5 +1,6 @@
 package com.acuimuestra.app.viewmodel
 
+import com.acuimuestra.app.data.model.CuelgaPatronInfo
 import com.acuimuestra.app.Datos
 import com.acuimuestra.app.data.local.PosicionGps
 import com.acuimuestra.app.data.local.ProveedorGps
@@ -57,9 +58,11 @@ class RegistroViewModelTest {
         every { catalogo.trenes(2) } returns flowOf(listOf(Tren(3, 2, "Tren 1")))
         every { catalogo.lineas(any()) } returns flowOf(listOf(Linea(1, 1, "Línea 1")))
         every { usuarios.usuarioActual } returns sesion
+        every { usuarios.trabajador } returns MutableStateFlow("Valentina Santana")
         coEvery { reloj.ahora() } returns HoraRegistro(millis = 5_000, verificada = true)
         coEvery { muestraRepository.guardar(any()) } returns 9L
         coEvery { muestraRepository.datosPeso(any(), any()) } returns emptyList()
+        every { muestraRepository.cuelgasPatron() } returns flowOf(emptyList())
         coEvery { catalogo.resolver(any(), any(), any()) } returns Ubicacion(1, 1, 1)
         coEvery { catalogo.nombres(any(), any()) } returns ("Tren 1" to "Línea 1")
         viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj)
@@ -85,7 +88,7 @@ class RegistroViewModelTest {
 
         val errores = formulario.errores
         assertEquals("Escribe el centro", errores[CampoRegistro.CENTRO])
-        assertEquals("Escribe el tren", errores[CampoRegistro.TREN])
+        assertNull(errores[CampoRegistro.TREN])
         assertEquals("Escribe la línea", errores[CampoRegistro.LINEA])
     }
 
@@ -170,11 +173,11 @@ class RegistroViewModelTest {
         assertEquals("Máximo 200 caracteres", formulario.errores[CampoRegistro.OBSERVACIONES])
 
         viewModel.onCalibreChange("42,5")
-        viewModel.onPesoChange("15000")
+        viewModel.onPesoChange("150000")
         viewModel.onObservacionesChange("Línea con buena densidad")
 
         assertNull(formulario.errores[CampoRegistro.CALIBRE])
-        assertEquals("Debe ser menor o igual a 10000 g", formulario.errores[CampoRegistro.PESO])
+        assertEquals("Debe ser menor o igual a 100000 g", formulario.errores[CampoRegistro.PESO])
         assertNull(formulario.errores[CampoRegistro.OBSERVACIONES])
     }
 
@@ -482,5 +485,132 @@ class RegistroViewModelTest {
 
         assertEquals(1, llamadas)
         assertEquals(EstadoGps.SIN_SENAL, formulario.estadoGps)
+    }
+
+    @Test
+    fun cuelgaPatron_conSubmuestrasYMerma_seGuardaCompleta() = runTest {
+        observar()
+        completarUbicacion()
+        viewModel.onTipoMuestreoChange("Cuelga patrón")
+        viewModel.onCuelgaPatronChange("  cp-1 ")
+        viewModel.onTramoChange("100")
+        viewModel.onLargoCuelgaChange("8")
+        viewModel.onPesoMallaChange("2000")
+        assertTrue(viewModel.validarUbicacion())
+
+        viewModel.onPesoSubmuestraChange("900")
+        assertEquals("900", formulario.pesoGramos)
+        viewModel.agregarMarca(0.2f, 0.3f)
+        assertTrue(viewModel.agregarOtraFoto())
+        assertEquals("", formulario.pesoSubmuestra)
+        viewModel.onFotoChange("file:///foto2.jpg")
+        viewModel.onPesoSubmuestraChange("850,5")
+        assertEquals("1750.5", formulario.pesoGramos)
+        assertEquals(listOf(900.0, 850.5), formulario.pesosSubmuestras)
+
+        viewModel.onConteoChange("140")
+        viewModel.onMermaPesoChange("249,5")
+        viewModel.onMermaRotosChange("6")
+        viewModel.onMermaVaciosChange("3")
+        viewModel.onMermaOtrosChange("")
+        assertEquals(9, formulario.mermaUnidades)
+        assertEquals(100, formulario.balance.avancePct)
+        assertTrue(viewModel.validarConteo())
+
+        val guardada = slot<Muestra>()
+        coEvery { muestraRepository.guardar(capture(guardada)) } returns 9L
+        viewModel.guardar()
+
+        with(guardada.captured) {
+            assertEquals("Valentina Santana", nombreTrabajador)
+            assertEquals("Cuelga patrón", tipoMuestreo)
+            assertEquals("CP-1", cuelgaPatron)
+            assertEquals(8.0, largoCuelgaM!!, 0.0)
+            assertEquals(2000.0, pesoMallaG!!, 0.0)
+            assertEquals("900;850.5", pesosSubmuestras)
+            assertEquals(249.5, mermaPesoG!!, 0.0)
+            assertEquals(6, mermaRotos)
+            assertEquals(3, mermaVacios)
+            assertNull(mermaOtros)
+        }
+    }
+
+    @Test
+    fun quitarSubmuestra_recalculaElPeso() = runTest {
+        observar()
+        completarUbicacion()
+        viewModel.onPesoSubmuestraChange("500")
+        viewModel.agregarOtraFoto()
+        viewModel.onFotoChange("file:///foto2.jpg")
+        viewModel.onPesoSubmuestraChange("400")
+        assertEquals("900", formulario.pesoGramos)
+        viewModel.quitarUltimaParte()
+        assertEquals("400", formulario.pesoGramos)
+        assertEquals(0, formulario.partes.size)
+        viewModel.quitarUltimaParte()
+        assertEquals("400", formulario.pesoGramos)
+    }
+
+    @Test
+    fun validaciones_tipoCuelgaYMerma() = runTest {
+        observar()
+        completarUbicacion()
+        viewModel.onTramoChange("30")
+        viewModel.onTipoMuestreoChange("Otro")
+        assertFalse(viewModel.validarUbicacion())
+        assertEquals("Escribe el tipo de muestreo", formulario.errores[CampoRegistro.TIPO_OTRO])
+        viewModel.onTipoOtroChange("Siembra")
+        viewModel.onTipoMuestreoChange("Cuelga patrón")
+        assertFalse(viewModel.validarUbicacion())
+        assertTrue(formulario.errores.containsKey(CampoRegistro.CUELGA_PATRON))
+        viewModel.onTipoMuestreoChange("Otro")
+        assertEquals("Siembra", formulario.tipoFinal)
+        viewModel.onLargoCuelgaChange("abc")
+        viewModel.onPesoMallaChange("-1")
+        assertFalse(viewModel.validarUbicacion())
+        assertTrue(formulario.errores.containsKey(CampoRegistro.LARGO_CUELGA))
+        assertTrue(formulario.errores.containsKey(CampoRegistro.PESO_MALLA))
+
+        viewModel.onPesoMallaChange("1000")
+        viewModel.onConteoChange("50")
+        viewModel.onMermaPesoChange("1500")
+        viewModel.onMermaRotosChange("x")
+        viewModel.onMermaVaciosChange("-2")
+        viewModel.onMermaOtrosChange("99999999")
+        viewModel.onPesoSubmuestraChange("y")
+        assertFalse(viewModel.validarConteo())
+        assertEquals("No puede ser mayor que el peso total de la malla", formulario.errores[CampoRegistro.MERMA_PESO])
+        assertEquals("Ingresa un número entero", formulario.errores[CampoRegistro.MERMA_ROTOS])
+        assertEquals("No puede ser negativo", formulario.errores[CampoRegistro.MERMA_VACIOS])
+        assertTrue(formulario.errores.containsKey(CampoRegistro.MERMA_OTROS))
+        assertTrue(formulario.errores.containsKey(CampoRegistro.PESO_SUBMUESTRA))
+        viewModel.onMermaPesoChange("-5")
+        viewModel.validarConteo()
+        assertEquals("No puede ser negativo", formulario.errores[CampoRegistro.MERMA_PESO])
+        viewModel.onMermaPesoChange("abc")
+        viewModel.validarConteo()
+        assertEquals("Ingresa un número válido", formulario.errores[CampoRegistro.MERMA_PESO])
+        viewModel.onPesoMallaChange("")
+        viewModel.onMermaPesoChange("300000")
+        viewModel.validarConteo()
+        assertEquals("Debe ser menor o igual a 200000 g", formulario.errores[CampoRegistro.MERMA_PESO])
+    }
+
+    @Test
+    fun elegirCuelgaExistente_rellenaUbicacionYSeMantieneEnLaSiguiente() = runTest {
+        observar()
+        viewModel.elegirCuelgaPatron(CuelgaPatronInfo("CP-1", "Centro Ficticio Norte", "Tren 2", "Línea 4", 1, 0L, 3))
+        with(formulario) {
+            assertEquals("Cuelga patrón", tipoMuestreo)
+            assertEquals("CP-1", cuelgaPatron)
+            assertEquals(1L, centroId)
+            assertEquals("Tren 2", tren)
+            assertEquals("Línea 4", linea)
+            assertTrue(esCuelgaPatron)
+        }
+        viewModel.onLargoCuelgaChange("6")
+        viewModel.siguienteMuestra(otraLinea = false)
+        assertEquals("Cuelga patrón", formulario.tipoMuestreo)
+        assertEquals("6", formulario.largoCuelgaM)
     }
 }

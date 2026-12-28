@@ -13,7 +13,7 @@ import com.acuimuestra.app.data.model.codigoMuestra
 import java.io.File
 
 object ExportadorCsv {
-    private val encabezado = listOf("codigo", "fecha_hora", "centro", "tren", "linea", "operador", "conteo", "tramo_cm", "densidad_ind_m", "estado",
+    private val encabezado = listOf("codigo", "fecha_hora", "centro", "linea", "operador", "conteo", "tramo_cm", "densidad_ind_m", "estado",
         "ia_choritos", "ia_cholgas", "ia_porcentaje_cholga", "ia_confianza", "ia_analizado_por", "ia_fecha", "ia_modelo",
         "latitud", "longitud", "calibre_mm", "en_talla_pct", "peso_muestra_g", "peso_estimado_g", "peso_total_kg", "duracion_s",
         "desviacion_mm", "fuera_calibre_pct", "individuos_pesados", "peso_individuos_g", "peso_unitario_g", "sueltos", "desprendimiento_pct"
@@ -24,7 +24,7 @@ object ExportadorCsv {
         muestras.forEach { m ->
             val ia = m.analisis
             val fila = listOf(
-                codigoMuestra(m.uuid), m.fechaHora.comoFechaHora(), m.centroNombre, m.trenNombre,
+                codigoMuestra(m.uuid), m.fechaHora.comoFechaHora(), m.centroNombre,
                 m.lineaNombre, m.operadorNombre, m.conteo, m.tramoCm,
                 densidadTexto(m.conteo, m.tramoCm).removeSuffix(" ind/m"), m.estado.etiqueta(),
                 ia?.choritos ?: "", ia?.cholgas ?: "",
@@ -56,7 +56,7 @@ object ExportadorCsv {
 fun MuestraDetalle.resumenTexto(): String = buildString {
     appendLine("AcuiMuestra – Muestra ${codigoMuestra(uuid)} (${estado.etiqueta()})")
     appendLine("Centro: $centroNombre")
-    appendLine("Tren / Línea: $trenNombre · $lineaNombre")
+    appendLine("Línea: $lineaNombre")
     if (latitud != null && longitud != null) appendLine("GPS: ${enlaceMapa(latitud, longitud)}")
     appendLine("Fecha y hora: ${fechaHora.comoFechaHora()}")
     appendLine("Operador: $operadorNombre")

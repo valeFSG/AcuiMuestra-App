@@ -13,7 +13,8 @@ data class FilaLinea(
     val enTallaPct: Int?,
     val porKg: Int?,
     val tiempoSeg: Int?,
-    val kgPorMetro: Double? = null
+    val kgPorMetro: Double? = null,
+    val densidad: Int? = null
 )
 
 data class ResumenJornada(
@@ -26,14 +27,23 @@ data class ResumenJornada(
     val porHora: Int?,
     val inicio: Long?,
     val fin: Long?,
-    val lineas: List<FilaLinea>
+    val lineas: List<FilaLinea>,
+    val densidad: Int? = null
 )
 
 object Jornada {
+    fun pesoMuestra(m: MuestraResumen): Double? =
+        Metodologia.pesoEfectivo(m.pesoGramos, m.pesoEstimadoG, m.individuosPesados, m.pesoIndividuosG, m.conteo)
+
+    fun pesoEsEstimado(m: MuestraResumen): Boolean = m.pesoGramos == null && pesoMuestra(m) != null
+
     fun porKg(m: MuestraResumen): Double? {
-        val peso = m.pesoGramos ?: m.pesoEstimadoG ?: return null
+        val peso = pesoMuestra(m) ?: return null
         return if (peso <= 0.0 || m.conteo <= 0) null else m.conteo / (peso / 1000.0)
     }
+
+    fun densidad(m: MuestraResumen): Double? =
+        if (m.tramoCm <= 0) null else m.conteo * 100.0 / m.tramoCm
 
     private fun promedio(valores: List<Double>): Double? = if (valores.isEmpty()) null else valores.average()
 
@@ -45,7 +55,8 @@ object Jornada {
             promedio(lista.mapNotNull { it.enTallaPct?.toDouble() })?.roundToInt(),
             promedio(lista.mapNotNull(::porKg))?.roundToInt(),
             promedio(lista.mapNotNull { it.duracionSeg?.toDouble() })?.roundToInt(),
-            promedio(lista.mapNotNull { Metodologia.kgPorMetro(it.pesoGramos, it.tramoCm) })?.let { Math.round(it * 100) / 100.0 }
+            promedio(lista.mapNotNull { Metodologia.kgPorMetro(pesoMuestra(it), it.tramoCm) })?.let { Math.round(it * 100) / 100.0 },
+            promedio(lista.mapNotNull(::densidad))?.roundToInt()
         )
     }
 
@@ -63,7 +74,8 @@ object Jornada {
             porHora = tiempo?.takeIf { it > 0 }?.let { (3600.0 / it).roundToInt() },
             inicio = orden.firstOrNull()?.fechaHora,
             fin = orden.lastOrNull()?.fechaHora,
-            lineas = orden.groupBy { Triple(it.centroNombre, it.trenNombre, it.lineaNombre) }.values.map(::fila)
+            lineas = orden.groupBy { it.centroNombre to it.lineaNombre.trim().uppercase() }.values.map(::fila),
+            densidad = total?.densidad
         )
     }
 }

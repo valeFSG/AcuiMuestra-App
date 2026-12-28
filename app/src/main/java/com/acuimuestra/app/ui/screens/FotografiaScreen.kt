@@ -50,7 +50,7 @@ fun FotografiaScreen(
 
         if (f.linea.isNotBlank()) {
             Text(
-                "${f.tren.trim()} · ${f.linea.trim()} · muestra ${f.numeroEnLinea} de ${f.metaPorLinea}",
+                "Línea ${f.linea.trim()} · muestra ${f.numeroEnLinea} de ${f.metaPorLinea}",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary
             )

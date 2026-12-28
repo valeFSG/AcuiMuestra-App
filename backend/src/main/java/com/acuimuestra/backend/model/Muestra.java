@@ -93,6 +93,30 @@ public class Muestra {
 
     private Integer tallaCosechaMm;
 
+    private String nombreTrabajador;
+
+    private String tipoMuestreo;
+
+    private String cuelgaPatron;
+
+    private Double largoCuelgaM;
+
+    private Double pesoMallaG;
+
+    private String pesosSubmuestras;
+
+    private Double mermaPesoG;
+
+    private Integer mermaRotos;
+
+    private Integer mermaVacios;
+
+    private Integer mermaOtros;
+
+    private Integer medidos;
+
+    private Double anchoPromedioMm;
+
     private Integer iaChoritos;
 
     private Integer iaCholgas;
@@ -203,6 +227,30 @@ public class Muestra {
     public void setCalibreDesvMm(Double calibreDesvMm) { this.calibreDesvMm = calibreDesvMm; }
     public Integer getTallaCosechaMm() { return tallaCosechaMm; }
     public void setTallaCosechaMm(Integer tallaCosechaMm) { this.tallaCosechaMm = tallaCosechaMm; }
+    public String getNombreTrabajador() { return nombreTrabajador; }
+    public void setNombreTrabajador(String nombreTrabajador) { this.nombreTrabajador = nombreTrabajador; }
+    public String getTipoMuestreo() { return tipoMuestreo; }
+    public void setTipoMuestreo(String tipoMuestreo) { this.tipoMuestreo = tipoMuestreo; }
+    public String getCuelgaPatron() { return cuelgaPatron; }
+    public void setCuelgaPatron(String cuelgaPatron) { this.cuelgaPatron = cuelgaPatron; }
+    public Double getLargoCuelgaM() { return largoCuelgaM; }
+    public void setLargoCuelgaM(Double largoCuelgaM) { this.largoCuelgaM = largoCuelgaM; }
+    public Double getPesoMallaG() { return pesoMallaG; }
+    public void setPesoMallaG(Double pesoMallaG) { this.pesoMallaG = pesoMallaG; }
+    public String getPesosSubmuestras() { return pesosSubmuestras; }
+    public void setPesosSubmuestras(String pesosSubmuestras) { this.pesosSubmuestras = pesosSubmuestras; }
+    public Double getMermaPesoG() { return mermaPesoG; }
+    public void setMermaPesoG(Double mermaPesoG) { this.mermaPesoG = mermaPesoG; }
+    public Integer getMermaRotos() { return mermaRotos; }
+    public void setMermaRotos(Integer mermaRotos) { this.mermaRotos = mermaRotos; }
+    public Integer getMermaVacios() { return mermaVacios; }
+    public void setMermaVacios(Integer mermaVacios) { this.mermaVacios = mermaVacios; }
+    public Integer getMermaOtros() { return mermaOtros; }
+    public void setMermaOtros(Integer mermaOtros) { this.mermaOtros = mermaOtros; }
+    public Integer getMedidos() { return medidos; }
+    public void setMedidos(Integer medidos) { this.medidos = medidos; }
+    public Double getAnchoPromedioMm() { return anchoPromedioMm; }
+    public void setAnchoPromedioMm(Double anchoPromedioMm) { this.anchoPromedioMm = anchoPromedioMm; }
 
     public Double getPesoEstimadoG() { return pesoEstimadoG; }
     public void setPesoEstimadoG(Double pesoEstimadoG) { this.pesoEstimadoG = pesoEstimadoG; }

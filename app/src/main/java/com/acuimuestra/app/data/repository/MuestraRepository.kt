@@ -5,6 +5,7 @@ import com.acuimuestra.app.data.model.DatoPeso
 import com.acuimuestra.app.data.local.MuestraDao
 import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.Muestra
+import com.acuimuestra.app.data.model.CuelgaPatronInfo
 import com.acuimuestra.app.data.model.MuestraDetalle
 import com.acuimuestra.app.data.model.MuestraResumen
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,10 @@ class MuestraRepository(
         dao.resumen(filtro.centroId, filtro.lineaId, filtro.operadorId, filtro.estado, filtro.desde, filtro.hasta)
 
     fun detalle(id: Long): Flow<MuestraDetalle?> = dao.observarDetalle(id)
+
+    suspend fun historialCuelga(codigo: String): List<MuestraResumen> = dao.historialCuelga(codigo.trim())
+
+    fun cuelgasPatron(): Flow<List<CuelgaPatronInfo>> = dao.cuelgasPatron()
 
     suspend fun datosPeso(centroId: Long, limite: Int = 40): List<DatoPeso> = dao.datosPeso(centroId, limite)
 

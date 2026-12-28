@@ -83,7 +83,7 @@ fun MedirCalibre(
     val medidor = rememberTextMeasurer()
     fun normalizada(caja: Caja, mm: Double = 0.0) = MedidaGuardada(
         caja.x1 / foto.ancho, caja.y1 / foto.alto, caja.x2 / foto.ancho, caja.y2 / foto.alto, mm,
-        caja.eje?.let { Eje(it.ax / foto.ancho, it.ay / foto.alto, it.bx / foto.ancho, it.by / foto.alto) }
+        caja.eje?.let { Eje(it.ax / foto.ancho, it.ay / foto.alto, it.bx / foto.ancho, it.by / foto.alto, it.anchoPx) }
     )
     val medidas = calibre?.mediciones?.map { normalizada(it.caja, it.largoMm) }.orEmpty()
     val quitadas = foto.cajas.filterIndexed { i, _ -> i in excluidas }.map { normalizada(it) }

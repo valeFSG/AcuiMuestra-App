@@ -9,6 +9,7 @@ import com.acuimuestra.app.data.model.EstadoRevision
 import com.acuimuestra.app.data.model.Muestra
 import com.acuimuestra.app.data.model.MuestraDetalle
 import com.acuimuestra.app.data.model.MuestraPendiente
+import com.acuimuestra.app.data.model.CuelgaPatronInfo
 import com.acuimuestra.app.data.model.MuestraResumen
 import com.acuimuestra.app.data.model.Ubicacion
 import kotlinx.coroutines.flow.Flow
@@ -60,8 +61,9 @@ interface MuestraDao {
                m.analisisIa, m.latitud, m.longitud, m.calibrePromedioMm, m.enTallaPct, m.pesoGramos,
                m.pesoTotalKg, m.duracionSeg, m.pesoEstimadoG,
                m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm, m.tallaCosechaMm,
+               m.nombreTrabajador, m.tipoMuestreo, m.cuelgaPatron, m.largoCuelgaM, m.pesoMallaG, m.pesosSubmuestras, m.mermaPesoG, m.mermaRotos, m.mermaVacios, m.mermaOtros, m.medidos, m.anchoPromedioMm,
                c.nombre AS centroNombre, t.nombre AS trenNombre,
-               l.nombre AS lineaNombre, u.nombreVisible AS operadorNombre
+               l.nombre AS lineaNombre, COALESCE(m.nombreTrabajador, u.nombreVisible) AS operadorNombre
         FROM muestras m
         JOIN centros c ON c.id = m.centroId
         JOIN trenes t ON t.id = m.trenId
@@ -91,8 +93,9 @@ interface MuestraDao {
                m.calibrePromedioMm, m.calibreMinMm, m.calibreMaxMm, m.pesoGramos,
                m.estado, m.comentarioSupervisor, m.horaVerificada, m.sincronizada, m.conteoMarcado,
                m.analisisIa, m.latitud, m.longitud, m.precisionGpsM, m.urgente, m.enTallaPct, m.pesoTotalKg, m.medicionFoto, m.duracionSeg, m.pesoEstimadoG, m.fotosExtra,
-               m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm, m.tallaCosechaMm, c.nombre AS centroNombre, t.nombre AS trenNombre,
-               l.nombre AS lineaNombre, u.nombreVisible AS operadorNombre,
+               m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm, m.tallaCosechaMm,
+               m.nombreTrabajador, m.tipoMuestreo, m.cuelgaPatron, m.largoCuelgaM, m.pesoMallaG, m.pesosSubmuestras, m.mermaPesoG, m.mermaRotos, m.mermaVacios, m.mermaOtros, m.medidos, m.anchoPromedioMm, c.nombre AS centroNombre, t.nombre AS trenNombre,
+               l.nombre AS lineaNombre, COALESCE(m.nombreTrabajador, u.nombreVisible) AS operadorNombre,
                r.nombreVisible AS revisorNombre
         FROM muestras m
         JOIN centros c ON c.id = m.centroId
@@ -175,4 +178,39 @@ interface MuestraDao {
         """
     )
     suspend fun datosPeso(centroId: Long, limite: Int): List<DatoPeso>
+
+    @Query(
+        """
+        SELECT m.id, m.uuid, m.fechaHora, m.conteo, m.estado, m.sincronizada, m.tramoCm, m.observaciones,
+               m.analisisIa, m.latitud, m.longitud, m.calibrePromedioMm, m.enTallaPct, m.pesoGramos,
+               m.pesoTotalKg, m.duracionSeg, m.pesoEstimadoG,
+               m.sueltos, m.individuosPesados, m.pesoIndividuosG, m.calibreDesvMm, m.tallaCosechaMm,
+               m.nombreTrabajador, m.tipoMuestreo, m.cuelgaPatron, m.largoCuelgaM, m.pesoMallaG, m.pesosSubmuestras, m.mermaPesoG, m.mermaRotos, m.mermaVacios, m.mermaOtros, m.medidos, m.anchoPromedioMm,
+               c.nombre AS centroNombre, t.nombre AS trenNombre,
+               l.nombre AS lineaNombre, COALESCE(m.nombreTrabajador, u.nombreVisible) AS operadorNombre
+        FROM muestras m
+        JOIN centros c ON c.id = m.centroId
+        JOIN trenes t ON t.id = m.trenId
+        JOIN lineas l ON l.id = m.lineaId
+        JOIN usuarios u ON u.id = m.operadorId
+        WHERE m.cuelgaPatron IS NOT NULL AND LOWER(m.cuelgaPatron) = LOWER(:codigo)
+        ORDER BY m.fechaHora ASC
+        """
+    )
+    suspend fun historialCuelga(codigo: String): List<MuestraResumen>
+
+    @Query(
+        """
+        SELECT m.cuelgaPatron AS codigo, c.nombre AS centro, t.nombre AS tren, l.nombre AS linea,
+               m.centroId AS centroId, MAX(m.fechaHora) AS ultima, COUNT(*) AS muestras
+        FROM muestras m
+        JOIN centros c ON c.id = m.centroId
+        JOIN trenes t ON t.id = m.trenId
+        JOIN lineas l ON l.id = m.lineaId
+        WHERE m.cuelgaPatron IS NOT NULL AND m.cuelgaPatron <> ''
+        GROUP BY LOWER(m.cuelgaPatron)
+        ORDER BY ultima DESC
+        """
+    )
+    fun cuelgasPatron(): Flow<List<CuelgaPatronInfo>>
 }

@@ -203,7 +203,7 @@ private fun FilaSeleccion(muestra: MuestraResumen, marcada: Boolean, onAlternar:
             Checkbox(checked = marcada, onCheckedChange = { onAlternar() })
             Column(Modifier.weight(1f)) {
                 Text("Muestra ${codigoMuestra(muestra.uuid)} · ${muestra.conteo} ind.", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text("${muestra.centroNombre} · ${muestra.trenNombre} · ${muestra.lineaNombre}", style = MaterialTheme.typography.bodySmall)
+                Text("${muestra.centroNombre} · ${muestra.lineaNombre}", style = MaterialTheme.typography.bodySmall)
                 Text(muestra.fechaHora.comoFechaHora(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             EtiquetaEstado(muestra.estado)

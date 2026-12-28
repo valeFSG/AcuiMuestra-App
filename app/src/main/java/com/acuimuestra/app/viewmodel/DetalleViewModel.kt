@@ -1,5 +1,9 @@
 package com.acuimuestra.app.viewmodel
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.acuimuestra.app.calculo.Rendimiento
+import com.acuimuestra.app.calculo.PuntoEvolucion
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -98,6 +102,12 @@ class DetalleViewModel(
             analisis = ia
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetalleUiState())
+
+    val evolucion: StateFlow<List<PuntoEvolucion>> = muestraRepository.detalle(muestraId)
+        .map { it?.cuelgaPatron }
+        .distinctUntilChanged()
+        .map { codigo -> if (codigo.isNullOrBlank()) emptyList() else Rendimiento.evolucion(muestraRepository.historialCuelga(codigo)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun onComentarioChange(valor: String) = formulario.update {
         it.copy(

@@ -39,6 +39,7 @@ class InicioViewModel(
 ) : ViewModel() {
 
     val usuario: StateFlow<Usuario?> = usuarioRepository.usuarioActual
+    val trabajador: StateFlow<String?> = usuarioRepository.trabajador
 
     val aviso: StateFlow<AvisoInicio?> = usuario.flatMapLatest { actual ->
         val repositorio = muestraRepository

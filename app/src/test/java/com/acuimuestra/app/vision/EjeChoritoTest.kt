@@ -40,6 +40,7 @@ class EjeChoritoTest {
             val eje = EjeChorito.medir(elipse(200.0, 150.0, 160.0, 70.0, grados), ancho, alto, caja)
             assertNotNull("ángulo $grados", eje)
             assertEquals("ángulo $grados", 160.0, eje!!.largo.toDouble(), 3.0)
+            assertEquals("ancho $grados", 70.0, eje.anchoPx!!.toDouble(), 3.0)
         }
     }
 

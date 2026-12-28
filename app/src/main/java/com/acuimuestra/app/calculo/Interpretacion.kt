@@ -103,6 +103,6 @@ object Interpretacion {
                 "Solo $it muestra(s); se recomiendan $MUESTRAS_RECOMENDADAS por línea."
             }
         )
-        return Diagnostico(estado, "Línea ${f.linea} (${f.tren}) — ${estado.etiqueta}", frases, avisos)
+        return Diagnostico(estado, "Línea ${f.linea} — ${estado.etiqueta}", frases, avisos)
     }
 }

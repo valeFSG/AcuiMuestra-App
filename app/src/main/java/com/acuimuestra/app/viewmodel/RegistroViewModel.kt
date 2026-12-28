@@ -1,5 +1,8 @@
 package com.acuimuestra.app.viewmodel
 
+import com.acuimuestra.app.data.model.CuelgaPatronInfo
+import com.acuimuestra.app.calculo.Rendimiento
+import com.acuimuestra.app.calculo.Balance
 import com.acuimuestra.app.data.local.PosicionGps
 import com.acuimuestra.app.data.local.ProveedorGps
 import androidx.lifecycle.ViewModel
@@ -37,14 +40,17 @@ data class Marca(val x: Float, val y: Float)
 
 enum class EstadoGps { INACTIVO, BUSCANDO, LISTO, SIN_SENAL, SIN_PERMISO }
 
-enum class CampoRegistro { CENTRO, TREN, LINEA, FECHA, TRAMO, CONTEO, OBSERVACIONES, CALIBRE, PESO, PESO_TOTAL, SUELTOS, INDIVIDUOS, PESO_INDIVIDUOS }
+enum class CampoRegistro {
+    CENTRO, TREN, LINEA, FECHA, TRAMO, CONTEO, OBSERVACIONES, CALIBRE, PESO, PESO_TOTAL, SUELTOS, INDIVIDUOS, PESO_INDIVIDUOS,
+    TIPO_OTRO, CUELGA_PATRON, LARGO_CUELGA, PESO_MALLA, PESO_SUBMUESTRA, MERMA_PESO, MERMA_ROTOS, MERMA_VACIOS, MERMA_OTROS
+}
 
-data class ParteFoto(val fotoUri: String, val foto: FotoAnalizada?, val conteo: Int, val mediciones: List<Medicion>)
+data class ParteFoto(val fotoUri: String, val foto: FotoAnalizada?, val conteo: Int, val mediciones: List<Medicion>, val pesoG: Double? = null)
 
 data class FormularioRegistro(
     val centroId: Long? = null,
     val centroNombre: String = "",
-    val tren: String = "",
+    val tren: String = TREN_POR_DEFECTO,
     val linea: String = "",
     val fechaHora: Long = System.currentTimeMillis(),
     val tramoCm: String = "20",
@@ -59,6 +65,16 @@ data class FormularioRegistro(
     val sueltos: String = "",
     val individuosPesados: String = "",
     val pesoIndividuosG: String = "",
+    val tipoMuestreo: String = Rendimiento.TIPOS.first(),
+    val tipoOtro: String = "",
+    val cuelgaPatron: String = "",
+    val largoCuelgaM: String = "8",
+    val pesoMallaG: String = "",
+    val pesoSubmuestra: String = "",
+    val mermaPesoG: String = "",
+    val mermaRotos: String = "",
+    val mermaVacios: String = "",
+    val mermaOtros: String = "",
     val errores: Map<CampoRegistro, String> = emptyMap(),
     val guardando: Boolean = false,
     val muestraGuardadaId: Long? = null,
@@ -86,6 +102,18 @@ data class FormularioRegistro(
 ) {
     val conteoDetector: Int? get() = fotoAnalizada?.conteo
     val conteoPartes: Int get() = partes.sumOf { it.conteo }
+    val esCuelgaPatron: Boolean get() = tipoMuestreo == Rendimiento.TIPO_CUELGA
+    val tipoFinal: String get() = if (tipoMuestreo == Rendimiento.TIPO_OTRO) tipoOtro.trim() else tipoMuestreo
+    val pesosSubmuestras: List<Double>
+        get() = partes.mapNotNull { it.pesoG } + listOfNotNull(ReglasRegistro.aDecimal(pesoSubmuestra)?.takeIf { it > 0 })
+    val mermaUnidades: Int?
+        get() = listOf(mermaRotos, mermaVacios, mermaOtros).mapNotNull { it.trim().toIntOrNull() }.takeIf { it.isNotEmpty() }?.sum()
+    val balance: Balance
+        get() = Rendimiento.calcular(
+            conteo.trim().toIntOrNull() ?: 0, tramoCm.trim().toIntOrNull(), ReglasRegistro.aDecimal(largoCuelgaM),
+            ReglasRegistro.aDecimal(pesoMallaG), pesosSubmuestras, ReglasRegistro.aDecimal(pesoGramos),
+            ReglasRegistro.aDecimal(mermaPesoG), mermaUnidades
+        )
     val numeroEnLinea: Int
         get() = if (lineaContada != null && lineaContada.equals(linea.trim(), ignoreCase = true)) muestrasEnLinea + 1 else 1
     val lineaCompleta: Boolean get() = muestrasEnLinea >= metaPorLinea
@@ -119,7 +147,8 @@ data class FormularioRegistro(
 
 data class RegistroUiState(
     val formulario: FormularioRegistro = FormularioRegistro(),
-    val centros: List<Centro> = emptyList()
+    val centros: List<Centro> = emptyList(),
+    val cuelgas: List<CuelgaPatronInfo> = emptyList()
 )
 
 object ReglasRegistro {
@@ -127,7 +156,11 @@ object ReglasRegistro {
     const val MAX_TRAMO_CM = 500
     const val MAX_CONTEO = 100_000
 
-    const val MAX_PESO_G = 10_000.0
+    const val MAX_PESO_G = 100_000.0
+    const val MAX_PESO_MALLA_G = 200_000.0
+    const val MAX_PESO_INDIVIDUOS_G = 10_000.0
+    const val MAX_LARGO_CUELGA_M = 100.0
+    const val MAX_TEXTO_CORTO = 40
     const val MAX_PESO_TOTAL_KG = 100_000.0
     const val MAX_INDIVIDUOS = 500
     const val MIN_TALLA = 20
@@ -141,7 +174,7 @@ object ReglasRegistro {
 
     fun validar(campo: CampoRegistro, f: FormularioRegistro): String? = when (campo) {
         CampoRegistro.CENTRO -> if (f.centroId != null && f.centroNombre.isBlank()) null else nombre(f.centroNombre, "el centro")
-        CampoRegistro.TREN -> nombre(f.tren, "el tren")
+        CampoRegistro.TREN -> null
         CampoRegistro.LINEA -> nombre(f.linea, "la línea")
         CampoRegistro.FECHA -> if (f.fechaHora > System.currentTimeMillis() + 60_000) "La fecha no puede ser futura" else null
         CampoRegistro.TRAMO -> entero(f.tramoCm, "El tramo", MAX_TRAMO_CM)
@@ -153,6 +186,37 @@ object ReglasRegistro {
         CampoRegistro.SUELTOS -> sueltos(f)
         CampoRegistro.INDIVIDUOS -> individuos(f)
         CampoRegistro.PESO_INDIVIDUOS -> pesoIndividuos(f)
+        CampoRegistro.TIPO_OTRO ->
+            if (f.tipoMuestreo == Rendimiento.TIPO_OTRO && f.tipoOtro.isBlank()) "Escribe el tipo de muestreo"
+            else if (f.tipoOtro.trim().length > MAX_TEXTO_CORTO) "Máximo $MAX_TEXTO_CORTO caracteres" else null
+        CampoRegistro.CUELGA_PATRON ->
+            if (f.esCuelgaPatron && f.cuelgaPatron.isBlank()) "Escribe el código de la cuelga patrón"
+            else if (f.cuelgaPatron.trim().length > MAX_TEXTO_CORTO) "Máximo $MAX_TEXTO_CORTO caracteres" else null
+        CampoRegistro.LARGO_CUELGA -> decimalOpcional(f.largoCuelgaM, MAX_LARGO_CUELGA_M, "m")
+        CampoRegistro.PESO_MALLA -> decimalOpcional(f.pesoMallaG, MAX_PESO_MALLA_G, "g")
+        CampoRegistro.PESO_SUBMUESTRA -> decimalOpcional(f.pesoSubmuestra, MAX_PESO_G, "g")
+        CampoRegistro.MERMA_PESO -> mermaPeso(f)
+        CampoRegistro.MERMA_ROTOS -> enteroOpcional(f.mermaRotos)
+        CampoRegistro.MERMA_VACIOS -> enteroOpcional(f.mermaVacios)
+        CampoRegistro.MERMA_OTROS -> enteroOpcional(f.mermaOtros)
+    }
+
+    private fun mermaPeso(f: FormularioRegistro): String? {
+        if (f.mermaPesoG.isBlank()) return null
+        val n = aDecimal(f.mermaPesoG) ?: return "Ingresa un número válido"
+        val malla = aDecimal(f.pesoMallaG)
+        return when {
+            n < 0 -> "No puede ser negativo"
+            malla != null && n > malla -> "No puede ser mayor que el peso total de la malla"
+            n > MAX_PESO_MALLA_G -> "Debe ser menor o igual a ${MAX_PESO_MALLA_G.toInt()} g"
+            else -> null
+        }
+    }
+
+    fun enteroOpcional(valor: String): String? {
+        if (valor.isBlank()) return null
+        val n = valor.trim().toIntOrNull() ?: return "Ingresa un número entero"
+        return if (n < 0) "No puede ser negativo" else if (n > MAX_CONTEO) "Debe ser menor o igual a $MAX_CONTEO" else null
     }
 
     private fun sueltos(f: FormularioRegistro): String? {
@@ -178,7 +242,7 @@ object ReglasRegistro {
 
     private fun pesoIndividuos(f: FormularioRegistro): String? {
         if (f.pesoIndividuosG.isBlank()) return if (f.individuosPesados.isNotBlank()) "Escribe cuánto pesaron" else null
-        return decimalOpcional(f.pesoIndividuosG, MAX_PESO_G, "g")
+        return decimalOpcional(f.pesoIndividuosG, MAX_PESO_INDIVIDUOS_G, "g")
     }
 
     private fun nombre(valor: String, que: String): String? = when {
@@ -270,7 +334,7 @@ class RegistroViewModel(
                     it.copy(
                         centroId = ultima.centroId,
                         centroNombre = nombreCentro.orEmpty(),
-                        tren = nombres.first,
+                        tren = nombres.first.ifBlank { TREN_POR_DEFECTO },
                         linea = nombres.second,
                         ubicacionRecordada = true
                     )
@@ -290,8 +354,8 @@ class RegistroViewModel(
         }
     }
 
-    val estado: StateFlow<RegistroUiState> = combine(formulario, catalogoRepository.centros()) { form, centros ->
-        RegistroUiState(form, centros)
+    val estado: StateFlow<RegistroUiState> = combine(formulario, catalogoRepository.centros(), muestraRepository.cuelgasPatron()) { form, centros, cuelgas ->
+        RegistroUiState(form, centros, cuelgas)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RegistroUiState())
 
     fun seleccionarCentro(id: Long, nombre: String = "") {
@@ -347,6 +411,37 @@ class RegistroViewModel(
     fun onSueltosChange(valor: String) = actualizar(CampoRegistro.SUELTOS) { it.copy(sueltos = valor) }
     fun onIndividuosChange(valor: String) = actualizar(CampoRegistro.INDIVIDUOS) { it.copy(individuosPesados = valor) }
     fun onPesoIndividuosChange(valor: String) = actualizar(CampoRegistro.PESO_INDIVIDUOS) { it.copy(pesoIndividuosG = valor) }
+    fun onTipoMuestreoChange(valor: String) = formulario.update {
+        it.copy(tipoMuestreo = valor, errores = it.errores - CampoRegistro.TIPO_OTRO - CampoRegistro.CUELGA_PATRON)
+    }
+    fun onTipoOtroChange(valor: String) = actualizar(CampoRegistro.TIPO_OTRO) { it.copy(tipoOtro = valor) }
+    fun onCuelgaPatronChange(valor: String) = actualizar(CampoRegistro.CUELGA_PATRON) { it.copy(cuelgaPatron = valor) }
+    fun onLargoCuelgaChange(valor: String) = actualizar(CampoRegistro.LARGO_CUELGA) { it.copy(largoCuelgaM = valor) }
+    fun onPesoMallaChange(valor: String) = actualizar(CampoRegistro.PESO_MALLA) { it.copy(pesoMallaG = valor) }
+    fun onPesoSubmuestraChange(valor: String) = actualizar(CampoRegistro.PESO_SUBMUESTRA) { conPesoSumado(it.copy(pesoSubmuestra = valor)) }
+    fun onMermaPesoChange(valor: String) = actualizar(CampoRegistro.MERMA_PESO) { it.copy(mermaPesoG = valor) }
+    fun onMermaRotosChange(valor: String) = actualizar(CampoRegistro.MERMA_ROTOS) { it.copy(mermaRotos = valor) }
+    fun onMermaVaciosChange(valor: String) = actualizar(CampoRegistro.MERMA_VACIOS) { it.copy(mermaVacios = valor) }
+    fun onMermaOtrosChange(valor: String) = actualizar(CampoRegistro.MERMA_OTROS) { it.copy(mermaOtros = valor) }
+
+    fun elegirCuelgaPatron(info: CuelgaPatronInfo) {
+        formulario.update {
+            it.copy(
+                tipoMuestreo = Rendimiento.TIPO_CUELGA, cuelgaPatron = info.codigo, centroId = info.centroId, centroNombre = info.centro,
+                tren = info.tren, linea = info.linea,
+                errores = it.errores - CampoRegistro.CUELGA_PATRON - CampoRegistro.CENTRO - CampoRegistro.TREN - CampoRegistro.LINEA
+            )
+        }
+        cargarAjuste(info.centroId)
+    }
+
+    private fun conPesoSumado(f: FormularioRegistro): FormularioRegistro {
+        val pesos = f.pesosSubmuestras
+        if (pesos.isEmpty()) return f
+        val suma = pesos.sum()
+        val texto = if (suma % 1.0 == 0.0) suma.toInt().toString() else String.format(java.util.Locale.US, "%.1f", suma)
+        return f.copy(pesoGramos = texto, errores = f.errores - CampoRegistro.PESO)
+    }
     fun onFotoChange(uri: String?) {
         if (uri == formulario.value.fotoUri) return
         formulario.update {
@@ -503,13 +598,13 @@ class RegistroViewModel(
         val f = formulario.value
         val uri = f.fotoUri ?: return false
         val conteoParte = f.marcas.size.takeIf { it > 0 } ?: f.fotoAnalizada?.conteo ?: 0
-        val parte = ParteFoto(uri, f.fotoAnalizada, conteoParte, f.calibreFoto?.mediciones.orEmpty())
+        val parte = ParteFoto(uri, f.fotoAnalizada, conteoParte, f.calibreFoto?.mediciones.orEmpty(), ReglasRegistro.aDecimal(f.pesoSubmuestra)?.takeIf { it > 0 })
         val partes = f.partes + parte
         val total = partes.sumOf { it.conteo }
         formulario.update {
             it.copy(
                 partes = partes,
-                fotoUri = null, marcas = emptyList(), fotoAnalizada = null, detectando = false,
+                fotoUri = null, marcas = emptyList(), fotoAnalizada = null, detectando = false, pesoSubmuestra = "",
                 puntosEscala = emptyList(), calibreFoto = null, excluidas = emptySet(),
                 conteo = if (total > 0) total.toString() else it.conteo,
                 conteoMarcado = if (total > 0) total else it.conteoMarcado,
@@ -523,8 +618,7 @@ class RegistroViewModel(
     fun quitarUltimaParte() = formulario.update { actual ->
         if (actual.partes.isEmpty()) return@update actual
         val partes = actual.partes.dropLast(1)
-        actual.copy(
-            partes = partes,
+        conPesoSumado(actual.copy(partes = partes)).copy(
             calibreAplicado = AnalisisFoto.resumir(partes.flatMap { it.mediciones } + actual.calibreFoto?.mediciones.orEmpty(), talla)
         )
     }
@@ -532,12 +626,14 @@ class RegistroViewModel(
     fun validarDatos(): Boolean = validarCampos(CampoRegistro.entries)
 
     fun validarUbicacion(): Boolean = validarCampos(
-        listOf(CampoRegistro.CENTRO, CampoRegistro.TREN, CampoRegistro.LINEA, CampoRegistro.FECHA, CampoRegistro.TRAMO)
+        listOf(CampoRegistro.CENTRO, CampoRegistro.TREN, CampoRegistro.LINEA, CampoRegistro.FECHA, CampoRegistro.TRAMO,
+            CampoRegistro.TIPO_OTRO, CampoRegistro.CUELGA_PATRON, CampoRegistro.LARGO_CUELGA, CampoRegistro.PESO_MALLA)
     )
 
     fun validarConteo(): Boolean = validarCampos(
         listOf(CampoRegistro.CONTEO, CampoRegistro.OBSERVACIONES, CampoRegistro.CALIBRE, CampoRegistro.PESO, CampoRegistro.PESO_TOTAL,
-            CampoRegistro.SUELTOS, CampoRegistro.INDIVIDUOS, CampoRegistro.PESO_INDIVIDUOS)
+            CampoRegistro.SUELTOS, CampoRegistro.INDIVIDUOS, CampoRegistro.PESO_INDIVIDUOS, CampoRegistro.PESO_SUBMUESTRA,
+            CampoRegistro.MERMA_PESO, CampoRegistro.MERMA_ROTOS, CampoRegistro.MERMA_VACIOS, CampoRegistro.MERMA_OTROS)
     )
 
     fun guardar() {
@@ -567,13 +663,14 @@ class RegistroViewModel(
             var ubicacion: Ubicacion? = null
             runCatching {
                 val centroId = centroElegido ?: catalogoRepository.idCentro(f.centroNombre)
-                val u = catalogoRepository.resolver(centroId, f.tren, f.linea).also { ubicacion = it }
+                val u = catalogoRepository.resolver(centroId, f.tren.ifBlank { TREN_POR_DEFECTO }, f.linea).also { ubicacion = it }
                 muestraRepository.guardar(
                     Muestra(
                         centroId = u.centroId,
                         trenId = u.trenId,
                         lineaId = u.lineaId,
                         operadorId = operador.id,
+                        nombreTrabajador = usuarioRepository.trabajador.value,
                         fechaHora = hora.millis,
                         horaVerificada = hora.verificada,
                         tramoCm = f.tramoCm.trim().toInt(),
@@ -594,6 +691,17 @@ class RegistroViewModel(
                         pesoIndividuosG = ReglasRegistro.aDecimal(f.pesoIndividuosG),
                         calibreDesvMm = aplicado?.let { a -> Metodologia.desviacion(a.mediciones.map { it.largoMm }) },
                         tallaCosechaMm = f.tallaCosechaMm,
+                        tipoMuestreo = f.tipoFinal.ifBlank { null },
+                        cuelgaPatron = if (f.esCuelgaPatron) CatalogoRepository.limpiar(f.cuelgaPatron).uppercase().ifBlank { null } else null,
+                        largoCuelgaM = ReglasRegistro.aDecimal(f.largoCuelgaM),
+                        pesoMallaG = ReglasRegistro.aDecimal(f.pesoMallaG),
+                        pesosSubmuestras = Rendimiento.codificar(f.pesosSubmuestras),
+                        mermaPesoG = ReglasRegistro.aDecimal(f.mermaPesoG),
+                        mermaRotos = f.mermaRotos.trim().toIntOrNull(),
+                        mermaVacios = f.mermaVacios.trim().toIntOrNull(),
+                        mermaOtros = f.mermaOtros.trim().toIntOrNull(),
+                        medidos = aplicado?.mediciones?.size,
+                        anchoPromedioMm = aplicado?.anchoPromedioMm,
                         medicionFoto = if (aplicado != null && fotoMedida != null) MedicionFoto.codificar(fotoMedida, medicionesPrincipal) else null,
                         conteoMarcado = f.conteoMarcado,
                         latitud = f.posicion?.latitud,
@@ -632,7 +740,7 @@ class RegistroViewModel(
         formulario.value = FormularioRegistro(
             centroId = f.centroId,
             centroNombre = f.centroNombre,
-            tren = CatalogoRepository.limpiar(f.tren),
+            tren = CatalogoRepository.limpiar(f.tren).ifBlank { TREN_POR_DEFECTO },
             linea = if (otraLinea) NombreLinea.siguiente(f.linea) else CatalogoRepository.limpiar(f.linea),
             tramoCm = f.tramoCm,
             pesoGramos = f.pesoGramos,
@@ -640,6 +748,9 @@ class RegistroViewModel(
             cmEscala = f.cmEscala,
             metaPorLinea = f.metaPorLinea,
             tallaCosechaMm = f.tallaCosechaMm,
+            tipoMuestreo = f.tipoMuestreo,
+            tipoOtro = f.tipoOtro,
+            largoCuelgaM = f.largoCuelgaM,
             muestrasEnLinea = f.muestrasEnLinea,
             lineaContada = f.lineaContada,
             ajustePeso = f.ajustePeso,
@@ -682,3 +793,5 @@ class RegistroViewModel(
         }
     }
 }
+
+const val TREN_POR_DEFECTO = "General"
