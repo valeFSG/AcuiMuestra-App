@@ -1,5 +1,6 @@
 package com.acuimuestra.app.viewmodel
 
+import kotlinx.coroutines.Dispatchers
 import com.acuimuestra.app.Datos
 import com.acuimuestra.app.MainDispatcherRule
 import com.acuimuestra.app.data.model.Centro
@@ -53,7 +54,7 @@ class RegistroReferenciaTest {
         coEvery { reloj.ahora() } returns HoraRegistro(millis = 5_000, verificada = true)
         return RegistroViewModel(mockk<MuestraRepository> { every { cuelgasPatron() } returns flowOf(emptyList()) }, catalogo, usuarios, reloj, null, null, object : DetectorChoritosLocal {
             override suspend fun analizar(fotoUri: String) = foto
-        })
+        }, calculo = Dispatchers.Main)
     }
 
     @Test

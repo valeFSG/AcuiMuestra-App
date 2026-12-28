@@ -39,6 +39,9 @@ object Yolo {
     const val LADO = 800
     const val CONFIANZA = 0.25f
     const val IOU = 0.4f
+    const val CONFIANZA_SEGURA = 0.5f
+    const val FRACCION_RESTO = 0.4f
+    private const val MIN_SEGURAS = 5
     private const val GRIS = 114f / 255f
 
     fun medidas(ancho: Int, alto: Int): Medidas {
@@ -77,7 +80,14 @@ object Yolo {
                 min(ancho.toFloat(), cx + w / 2), min(alto.toFloat(), cy + h / 2), confianza
             )
         }
-        return suprimir(cajas, IOU)
+        return sinRestos(suprimir(cajas, IOU))
+    }
+
+    fun sinRestos(cajas: List<Caja>): List<Caja> {
+        val seguras = cajas.filter { it.confianza >= CONFIANZA_SEGURA }.map { it.area }.sorted()
+        if (seguras.size < MIN_SEGURAS) return cajas
+        val mediana = seguras[seguras.size / 2]
+        return cajas.filter { it.confianza >= CONFIANZA_SEGURA || it.area >= mediana * FRACCION_RESTO }
     }
 
     fun suprimir(cajas: List<Caja>, umbral: Float): List<Caja> {

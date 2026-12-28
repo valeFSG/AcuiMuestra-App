@@ -1,5 +1,6 @@
 package com.acuimuestra.app.viewmodel
 
+import kotlinx.coroutines.Dispatchers
 import com.acuimuestra.app.Datos
 import com.acuimuestra.app.MainDispatcherRule
 import com.acuimuestra.app.data.model.Centro
@@ -62,7 +63,7 @@ class RegistroDetectorTest {
     }
 
     private fun crear(detector: DetectorChoritosLocal?) = RegistroViewModel(
-        mockk<MuestraRepository> { every { cuelgasPatron() } returns flowOf(emptyList()) }, catalogo, usuarios, mockk<RelojRed>(), null, null, detector
+        mockk<MuestraRepository> { every { cuelgasPatron() } returns flowOf(emptyList()) }, catalogo, usuarios, mockk<RelojRed>(), null, null, detector, calculo = Dispatchers.Main
     )
 
     private fun TestScope.observar() {

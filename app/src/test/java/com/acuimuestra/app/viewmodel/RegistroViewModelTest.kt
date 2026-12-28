@@ -1,5 +1,6 @@
 package com.acuimuestra.app.viewmodel
 
+import kotlinx.coroutines.Dispatchers
 import com.acuimuestra.app.data.model.CuelgaPatronInfo
 import com.acuimuestra.app.Datos
 import com.acuimuestra.app.data.local.PosicionGps
@@ -65,7 +66,7 @@ class RegistroViewModelTest {
         every { muestraRepository.cuelgasPatron() } returns flowOf(emptyList())
         coEvery { catalogo.resolver(any(), any(), any()) } returns Ubicacion(1, 1, 1)
         coEvery { catalogo.nombres(any(), any()) } returns ("Tren 1" to "Línea 1")
-        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj)
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, calculo = Dispatchers.Main)
     }
 
     private fun TestScope.observar() {
@@ -372,7 +373,7 @@ class RegistroViewModelTest {
 
     @Test
     fun conUltimaUbicacion_seCompletaSola() = runTest {
-        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(Ubicacion(2, 3, 1)))
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(Ubicacion(2, 3, 1)), calculo = Dispatchers.Main)
         observar()
 
         assertEquals(2L, formulario.centroId)
@@ -384,7 +385,7 @@ class RegistroViewModelTest {
 
     @Test
     fun cambiarCentro_quitaElAvisoDeUbicacionRecordada() = runTest {
-        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(Ubicacion(2, 3, 1)))
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(Ubicacion(2, 3, 1)), calculo = Dispatchers.Main)
         observar()
 
         viewModel.seleccionarCentro(1)
@@ -395,18 +396,18 @@ class RegistroViewModelTest {
 
     @Test
     fun sinMemoriaOConError_quedaVacio() = runTest {
-        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa())
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(), calculo = Dispatchers.Main)
         observar()
         assertNull(formulario.centroId)
 
-        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(falla = true))
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, MemoriaFalsa(falla = true), calculo = Dispatchers.Main)
         assertNull(viewModel.estado.value.formulario.centroId)
     }
 
     @Test
     fun guardar_recuerdaLaUbicacionYLaUsaEnLaSiguiente() = runTest {
         val memoria = MemoriaFalsa()
-        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, memoria)
+        viewModel = RegistroViewModel(muestraRepository, catalogo, usuarios, reloj, memoria, calculo = Dispatchers.Main)
         observar()
         completarUbicacion()
         viewModel.onConteoChange("120")
@@ -424,7 +425,8 @@ class RegistroViewModelTest {
         muestraRepository, catalogo, usuarios, reloj, null,
         object : ProveedorGps {
             override suspend fun posicionActual(): PosicionGps? = bloque()
-        }
+        },
+        calculo = Dispatchers.Main
     )
 
     @Test
