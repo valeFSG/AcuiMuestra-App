@@ -157,7 +157,7 @@ object ReporteMuestra {
     private fun decimal(valor: Double) = String.format(Locale.forLanguageTag("es-CL"), "%.1f", valor)
 
     fun leyendaCalibre(tallaMm: Int) =
-        "Recuadro verde: alcanza la talla de cosecha (≥ $tallaMm mm); amarillo: bajo talla. La cifra indica el largo en mm."
+        "Recuadro verde: alcanza la talla de cosecha (≥ $tallaMm mm); amarillo: bajo talla. La línea a lo largo marca el largo (la cifra, en mm) y la línea morada, el ancho."
 
     val GLOSARIO = listOf(
         "Talla de cosecha" to "Largo mínimo que pide el cliente. Los choritos de ese largo o más cuentan como \"en talla\".",
@@ -195,12 +195,15 @@ object ReporteMuestra {
         val diag = Interpretacion.muestra(talla, m.calibrePromedioMm, m.enTallaPct, medidas.size.takeIf { it > 0 }, m.conteo, porKg, i)
         val (color, fondo) = coloresEstado(diag.estado)
         d.conclusion("Línea ${m.lineaNombre} — ${diag.titulo}", color, fondo, diag.frases, diag.avisos)
+        val forma = m.forma()
         d.kpis(listOf(
             Kpi("Conteo", "${m.conteo}", "choritos"),
             Kpi("Calibre promedio", m.calibrePromedioMm?.let { decimal(it / 10) } ?: "—", "cm"),
             Kpi("En talla ≥ ${decimal(talla / 10.0)} cm", m.enTallaPct?.toString() ?: "—", "%"),
-            Kpi("Choritos por kg", porKg?.toString() ?: "—")
-        ))
+            Kpi("Choritos por kg", porKg?.toString() ?: "—"),
+            Kpi("Ancho promedio", m.anchoPromedioMm?.let { decimal(it / 10) } ?: "—", "cm"),
+            Kpi("Ancho / largo", forma?.let { "${it.relacionPct}" } ?: "—", forma?.let { "% · ${it.tipo.lowercase()}" } ?: "")
+        ), porFila = 3)
         if (medidas.isNotEmpty()) {
             d.seccion("Distribución de tallas", 120f)
             d.barras(AnalisisFoto.etiquetasRango(talla).map { "$it mm" }, MedicionFoto.distribucion(medidas, talla), COLORES_RANGO)
@@ -249,6 +252,7 @@ object ReporteMuestra {
     }
 
     private const val ALTO_FOTO = 330f
+    const val COLOR_ANCHO = 0xFFB15CFF.toInt()
 
     internal fun dibujarCalibres(lienzo: Canvas, area: RectF, medidas: List<MedidaGuardada>, tallaMm: Int) {
         val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f }
@@ -267,6 +271,12 @@ object ReporteMuestra {
                     area.left + e.ax * area.width(), area.top + e.ay * area.height(),
                     area.left + e.bx * area.width(), area.top + e.by * area.height(),
                     Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; strokeWidth = 1.8f }
+                )
+            }
+            m.segmentoAncho(area.width(), area.height())?.let { s ->
+                lienzo.drawLine(
+                    area.left + s[0], area.top + s[1], area.left + s[2], area.top + s[3],
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = COLOR_ANCHO; strokeWidth = 1.8f }
                 )
             }
             val etiqueta = "${m.largoMm.roundToInt()}"

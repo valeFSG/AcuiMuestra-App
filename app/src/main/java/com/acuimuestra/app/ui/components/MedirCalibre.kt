@@ -81,11 +81,12 @@ fun MedirCalibre(
     onCerrar: () -> Unit
 ) {
     val medidor = rememberTextMeasurer()
-    fun normalizada(caja: Caja, mm: Double = 0.0) = MedidaGuardada(
+    fun normalizada(caja: Caja, mm: Double = 0.0, anchoMm: Double? = null) = MedidaGuardada(
         caja.x1 / foto.ancho, caja.y1 / foto.alto, caja.x2 / foto.ancho, caja.y2 / foto.alto, mm,
-        caja.eje?.let { Eje(it.ax / foto.ancho, it.ay / foto.alto, it.bx / foto.ancho, it.by / foto.alto, it.anchoPx) }
+        caja.eje?.let { Eje(it.ax / foto.ancho, it.ay / foto.alto, it.bx / foto.ancho, it.by / foto.alto, it.anchoPx) },
+        anchoMm
     )
-    val medidas = calibre?.mediciones?.map { normalizada(it.caja, it.largoMm) }.orEmpty()
+    val medidas = calibre?.mediciones?.map { normalizada(it.caja, it.largoMm, it.anchoMm) }.orEmpty()
     val quitadas = foto.cajas.filterIndexed { i, _ -> i in excluidas }.map { normalizada(it) }
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFF05131F), contentColor = Color.White) {

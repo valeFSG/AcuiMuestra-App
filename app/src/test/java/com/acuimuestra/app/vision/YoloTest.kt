@@ -1,5 +1,6 @@
 package com.acuimuestra.app.vision
 
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -62,5 +63,18 @@ class YoloTest {
         val a = Caja(0f, 0f, 10f, 10f)
         assertEquals(1f / 3f, Yolo.solapamiento(a, Caja(5f, 0f, 15f, 10f)), 0.0001f)
         assertEquals(0f, Yolo.solapamiento(a, Caja(20f, 20f, 30f, 30f)), 0.0f)
+    }
+
+    @Test
+    fun sinRestos_quitaTrozosChicosDudososYDejaChoritosReales() {
+        val choritos = List(6) { Caja(it * 100f, 0f, it * 100f + 40f, 80f, 0.9f) }
+        val trozo = Caja(0f, 200f, 15f, 215f, 0.3f)
+        val choritoDudoso = Caja(0f, 300f, 40f, 370f, 0.3f)
+        val resultado = Yolo.sinRestos(choritos + trozo + choritoDudoso)
+        assertEquals(7, resultado.size)
+        assertTrue(choritoDudoso in resultado)
+        assertTrue(trozo !in resultado)
+        val pocas = listOf(choritos[0], trozo)
+        assertEquals(pocas, Yolo.sinRestos(pocas))
     }
 }

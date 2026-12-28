@@ -1,5 +1,6 @@
 package com.acuimuestra.app.ui
 
+import com.acuimuestra.app.calculo.IndiceForma
 import com.acuimuestra.app.ui.components.lineasForma
 import com.acuimuestra.app.ui.components.forma
 import com.acuimuestra.app.ui.components.lineasBalance
@@ -129,6 +130,8 @@ object ReporteJornada {
             d.conclusion(diag.titulo, color, fondo, diag.frases, diag.avisos)
         }
         d.seccion("Resumen de la jornada")
+        val anchoJornada = muestras.mapNotNull { it.anchoPromedioMm }.takeIf { it.isNotEmpty() }?.average()
+        val formaJornada = IndiceForma.calcular(r.calibreMm, anchoJornada, null)
         d.kpis(listOf(
             Kpi("Muestras", "${r.muestras}"),
             Kpi("Choritos contados", miles(r.choritos)),
@@ -137,7 +140,9 @@ object ReporteJornada {
             Kpi("Choritos por kg", r.porKg?.toString() ?: "—"),
             Kpi("Tiempo por muestra", duracionTexto(r.tiempoSeg)),
             Kpi("Muestras por hora", r.porHora?.toString() ?: "—"),
-            Kpi("Densidad promedio", r.densidad?.toString() ?: "—", "ch/m")
+            Kpi("Densidad promedio", r.densidad?.toString() ?: "—", "ch/m"),
+            Kpi("Ancho promedio", anchoJornada?.let { decimal(it / 10) } ?: "—", "cm"),
+            Kpi("Ancho / largo", formaJornada?.let { "${it.relacionPct}" } ?: "—", formaJornada?.let { "% · ${it.tipo.lowercase()}" } ?: "")
         ))
         val todas = detalles.flatMap { MedicionFoto.decodificar(it.medicionFoto) }
         if (todas.isNotEmpty()) {

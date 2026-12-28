@@ -82,4 +82,17 @@ class MedicionFotoTest {
         assertNull(leidas[1].anchoMm)
         assertNull(AnalisisFoto.resumir(AnalisisFoto.mediciones(foto, 50.0, emptySet()))!!.anchoPromedioMm)
     }
+
+    @Test
+    fun segmentoAncho_esPerpendicularYProporcional() {
+        val m = MedidaGuardada(0f, 0f, 1f, 1f, 50.0, Eje(0.1f, 0.5f, 0.6f, 0.5f), 25.0)
+        val s = m.segmentoAncho(200f, 100f)!!
+        assertEquals(70f, s[0], 0.01f)
+        assertEquals(70f, s[2], 0.01f)
+        assertEquals(50f, kotlin.math.abs(s[3] - s[1]), 0.01f)
+        assertEquals(50f, (s[1] + s[3]) / 2f, 0.01f)
+        assertNull(m.copy(anchoMm = null).segmentoAncho(200f, 100f))
+        assertNull(m.copy(eje = null).segmentoAncho(200f, 100f))
+        assertNull(m.copy(eje = Eje(0.5f, 0.5f, 0.5f, 0.5f)).segmentoAncho(200f, 100f))
+    }
 }

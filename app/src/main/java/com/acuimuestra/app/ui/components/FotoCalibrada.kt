@@ -48,6 +48,7 @@ object ColoresCalibre {
     val chico = Color(0xFFFFC857)
     val grande = Color(0xFFFF6B6B)
     val quitado = Color(0xFF9AA5B1)
+    val ancho = Color(0xFFB15CFF)
     private val porRango = listOf(chico, chico, enTalla, enTalla)
 
     fun de(rango: Rango) = when (rango) {
@@ -93,6 +94,14 @@ fun DrawScope.dibujarMedidas(
                 strokeWidth = 2.5.dp.toPx()
             )
         }
+        m.segmentoAncho(limites.width, limites.height)?.let { s ->
+            drawLine(
+                ColoresCalibre.ancho,
+                Offset(limites.left + s[0], limites.top + s[1]),
+                Offset(limites.left + s[2], limites.top + s[3]),
+                strokeWidth = 2.5.dp.toPx()
+            )
+        }
         val texto = medidor.measure("${m.largoMm.roundToInt()}", estilo.copy(color = color))
         val ancho = texto.size.width + 8.dp.toPx()
         val alto = texto.size.height.toFloat()
@@ -114,6 +123,10 @@ fun LeyendaCalibre(distribucion: List<Int>, tallaMm: Int, modifier: Modifier = M
                     color = colorTexto
                 )
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 12.dp, height = 3.dp).background(ColoresCalibre.ancho))
+            Text(" ancho", style = MaterialTheme.typography.labelSmall, color = colorTexto)
         }
     }
 }

@@ -10,6 +10,22 @@ data class MedidaGuardada(
     val anchoMm: Double? = null
 ) {
     fun rango(tallaMm: Int) = AnalisisFoto.rango(largoMm, tallaMm)
+
+    fun segmentoAncho(w: Float, h: Float): FloatArray? {
+        val e = eje ?: return null
+        val mm = anchoMm ?: return null
+        if (largoMm <= 0.0 || mm <= 0.0) return null
+        val dx = (e.bx - e.ax) * w
+        val dy = (e.by - e.ay) * h
+        val largoPx = kotlin.math.hypot(dx, dy)
+        if (largoPx < 1f) return null
+        val mitad = (largoPx * mm / largoMm).toFloat() / 2f
+        val px = -dy / largoPx
+        val py = dx / largoPx
+        val cx = (e.ax + e.bx) / 2f * w
+        val cy = (e.ay + e.by) / 2f * h
+        return floatArrayOf(cx - px * mitad, cy - py * mitad, cx + px * mitad, cy + py * mitad)
+    }
 }
 
 data class Estimacion(val porKg: Int, val total: Int?, val enTalla: Int?)

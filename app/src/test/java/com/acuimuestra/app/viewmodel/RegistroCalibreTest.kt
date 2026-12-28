@@ -1,5 +1,6 @@
 package com.acuimuestra.app.viewmodel
 
+import kotlinx.coroutines.Dispatchers
 import com.acuimuestra.app.Datos
 import com.acuimuestra.app.MainDispatcherRule
 import com.acuimuestra.app.data.model.Centro
@@ -68,7 +69,7 @@ class RegistroCalibreTest {
         every { repositorio.cuelgasPatron() } returns flowOf(emptyList())
         viewModel = RegistroViewModel(repositorio, catalogo, usuarios, reloj, null, null, object : DetectorChoritosLocal {
             override suspend fun analizar(fotoUri: String) = foto
-        })
+        }, calculo = Dispatchers.Main)
         viewModel.onTallaCosechaChange(50)
     }
 
