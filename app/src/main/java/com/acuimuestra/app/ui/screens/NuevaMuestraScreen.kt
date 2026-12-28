@@ -1,5 +1,8 @@
 package com.acuimuestra.app.ui.screens
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.SuggestionChip
+import com.acuimuestra.app.calculo.Rendimiento
 import com.acuimuestra.app.vision.AnalisisFoto
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -114,6 +117,46 @@ fun NuevaMuestraScreen(
             }
         }
 
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tipo de muestreo", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (Rendimiento.TIPOS + Rendimiento.TIPO_OTRO).forEach { tipo ->
+                        FilterChip(
+                            selected = f.tipoMuestreo == tipo,
+                            onClick = { viewModel.onTipoMuestreoChange(tipo) },
+                            label = { Text(tipo) }
+                        )
+                    }
+                }
+                if (f.tipoMuestreo == Rendimiento.TIPO_OTRO) {
+                    CampoNombre(f.tipoOtro, viewModel::onTipoOtroChange, "¿Qué tipo de muestreo?", "Ej: Precosecha", f.errores[CampoRegistro.TIPO_OTRO])
+                }
+                if (f.esCuelgaPatron) {
+                    Text(
+                        "Se mide la misma cuelga cada mes. Elige una que ya existe o escribe un código nuevo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    CampoNombre(f.cuelgaPatron, viewModel::onCuelgaPatronChange, "Código de la cuelga patrón *", "Ej: CP-1", f.errores[CampoRegistro.CUELGA_PATRON])
+                    if (estado.cuelgas.isNotEmpty()) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            estado.cuelgas.take(MAX_CHIPS).forEach { c ->
+                                SuggestionChip(
+                                    onClick = { viewModel.elegirCuelgaPatron(c) },
+                                    label = { Text("${c.codigo} · ${c.linea} (${c.muestras})") }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         CampoNombre(
             valor = f.centroNombre.ifBlank { estado.centros.find { it.id == f.centroId }?.nombre.orEmpty() },
             onCambio = viewModel::onCentroChange,
@@ -135,13 +178,6 @@ fun NuevaMuestraScreen(
                 }
             }
         }
-        CampoNombre(
-            valor = f.tren,
-            onCambio = viewModel::onTrenChange,
-            etiqueta = "Tren *",
-            ejemplo = "Escríbelo como lo llaman ustedes",
-            error = f.errores[CampoRegistro.TREN]
-        )
         CampoNombre(
             valor = f.linea,
             onCambio = viewModel::onLineaChange,
@@ -261,6 +297,31 @@ fun NuevaMuestraScreen(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = f.pesoMallaG,
+                onValueChange = viewModel::onPesoMallaChange,
+                label = { Text("Peso total malla (g)") },
+                singleLine = true,
+                isError = f.errores[CampoRegistro.PESO_MALLA] != null,
+                supportingText = { Text(f.errores[CampoRegistro.PESO_MALLA] ?: "Se pesa todo primero") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = f.largoCuelgaM,
+                onValueChange = viewModel::onLargoCuelgaChange,
+                label = { Text("Largo cuelga (m)") },
+                singleLine = true,
+                isError = f.errores[CampoRegistro.LARGO_CUELGA] != null,
+                supportingText = { Text(f.errores[CampoRegistro.LARGO_CUELGA] ?: "Para extrapolar") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(0.8f)
+            )
+        }
 
         Button(
             onClick = { if (viewModel.validarUbicacion()) onSiguiente() },

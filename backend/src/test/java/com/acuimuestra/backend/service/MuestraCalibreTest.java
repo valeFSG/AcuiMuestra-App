@@ -30,7 +30,7 @@ class MuestraCalibreTest {
 
     private static MuestraRequest pedido(Double min, Double max, Integer talla, Double totalKg, String medicion) {
         return new MuestraRequest("m-1", "Centro Norte", "Tren 1", "Línea 1", 20, 30, null, 52.4, 1000.0,
-                1_000L, true, null, null, null, null, null, false, min, max, talla, totalKg, medicion, 75, 980.0, 3, 20, 240.5, 4.2, 55);
+                1_000L, true, null, null, null, null, null, false, min, max, talla, totalKg, medicion, 75, 980.0, 3, 20, 240.5, 4.2, 55, "Valentina Santana", "Cuelga patrón", "CP-1", 8.0, 5200.0, "480;520", 300.0, 5, 3, 2, 120, 24.5);
     }
 
     @Test
@@ -43,6 +43,14 @@ class MuestraCalibreTest {
         assertEquals(240.5, m.getPesoIndividuosG());
         assertEquals(4.2, m.getCalibreDesvMm());
         assertEquals(55, m.getTallaCosechaMm());
+        assertEquals("Valentina Santana", m.getNombreTrabajador());
+        assertEquals("CP-1", m.getCuelgaPatron());
+        assertEquals(5200.0, m.getPesoMallaG());
+        assertEquals("480;520", m.getPesosSubmuestras());
+        assertEquals(300.0, m.getMermaPesoG());
+        assertEquals(2, m.getMermaOtros());
+        assertEquals(120, m.getMedidos());
+        assertEquals(24.5, m.getAnchoPromedioMm());
         assertEquals(47, m.getEnTallaPct());
         assertEquals(2500.0, m.getPesoTotalKg());
         assertEquals("0.1,0.1,0.2,0.2,52.0", m.getMedicionFoto());

@@ -68,7 +68,6 @@ class AcuiMuestraApp : Application() {
         contenedor = AppContainer(this, db)
         scope.launch {
             DatosPrueba.cargarSiVacia(db)
-            DatosPrueba.asegurarCatalogo(db)
             contenedor.sincronizador.sincronizar()
         }
     }

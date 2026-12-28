@@ -1,5 +1,7 @@
 package com.acuimuestra.app.ui.screens
 
+import com.acuimuestra.app.calculo.IndiceForma
+import com.acuimuestra.app.ui.components.lineasBalance
 import com.acuimuestra.app.ui.components.EtiquetaVolver
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -34,7 +36,6 @@ fun ResumenScreen(
     val f = estado.formulario
 
     val centro = f.centroNombre.trim().ifBlank { estado.centros.find { it.id == f.centroId }?.nombre ?: "—" }
-    val tren = f.tren.trim().ifBlank { "—" }
     val linea = f.linea.trim().ifBlank { "—" }
 
     Column(
@@ -69,8 +70,9 @@ fun ResumenScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilaResumen("Tipo de muestreo", f.tipoFinal + (f.cuelgaPatron.trim().takeIf { f.esCuelgaPatron && it.isNotEmpty() }?.let { " · ${it.uppercase()}" } ?: ""))
                 FilaResumen("Centro", centro)
-                FilaResumen("Tren · Línea", "$tren · $linea")
+                FilaResumen("Línea", linea)
                 FilaResumen("Fecha y hora", "Se asigna al guardar (hora de red)")
                 FilaResumen("Tramo muestreado", "${f.tramoCm.trim()} cm")
                 FilaResumen("Conteo", "${f.conteo.trim()} individuos")
@@ -78,6 +80,9 @@ fun ResumenScreen(
                 f.conteoMarcado?.let { FilaResumen("Conteo asistido", "$it marcas sobre la foto") }
                 if (f.calibrePromedioMm.isNotBlank()) FilaResumen("Calibre promedio", "${f.calibrePromedioMm.trim()} mm")
                 f.calibreAplicado?.let { FilaResumen("Calibre medido", "${it.medidos} choritos · ${it.enTallaPct} % en talla") }
+                f.calibreAplicado?.let { c -> IndiceForma.calcular(c.promedioMm, c.anchoPromedioMm, null) }?.let {
+                    FilaResumen("Ancho promedio", "${it.anchoMm} mm · ${it.relacionPct} % del largo (${it.tipo})")
+                }
                 if (f.pesoGramos.isNotBlank()) FilaResumen("Peso muestra", "${f.pesoGramos.trim()} g")
                 f.estimacion?.let { e ->
                     FilaResumen("Choritos por kg", "${e.porKg}")
@@ -85,6 +90,8 @@ fun ResumenScreen(
                     e.enTalla?.let { FilaResumen("En talla estimados", miles(it)) }
                 }
                 f.pesoEstimadoG?.let { FilaResumen("Peso estimado por calibre", "${miles(it.toInt())} g") }
+                lineasBalance(f.balance, f.mermaRotos.trim().toIntOrNull(), f.mermaVacios.trim().toIntOrNull(), f.mermaOtros.trim().toIntOrNull())
+                    .forEach { (etiqueta, valor) -> FilaResumen(etiqueta, valor) }
                 f.indicadores.let { i ->
                     lineasMetodologia(i).forEach { (etiqueta, valor) -> FilaResumen(etiqueta, valor) }
                     avisosMetodologia(i).forEach {

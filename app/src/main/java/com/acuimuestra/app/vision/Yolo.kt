@@ -11,6 +11,7 @@ data class Caja(
     val grupo: Int = 1
 ) {
     val largoPx get() = eje?.largo ?: max(ancho, alto)
+    val anchoChoritoPx: Float? get() = eje?.anchoPx
     val ancho get() = x2 - x1
     val alto get() = y2 - y1
     val area get() = ancho * alto

@@ -17,6 +17,11 @@ enum class ModoTema {
     fun siguiente(): ModoTema = entries[(ordinal + 1) % entries.size]
 }
 
+interface MemoriaTrabajador {
+    suspend fun ultimoTrabajador(): String?
+    suspend fun recordarTrabajador(nombre: String)
+}
+
 interface MemoriaUbicacion {
     suspend fun ultimaUbicacion(): Ubicacion?
     suspend fun recordarUbicacion(ubicacion: Ubicacion)
@@ -24,7 +29,7 @@ interface MemoriaUbicacion {
     suspend fun recordarTallaCosecha(mm: Int) {}
 }
 
-class PreferenciasRepository(private val dataStore: DataStore<Preferences>) : MemoriaUbicacion {
+class PreferenciasRepository(private val dataStore: DataStore<Preferences>) : MemoriaUbicacion, MemoriaTrabajador {
 
     val modoTema: Flow<ModoTema> = dataStore.data.map { preferencias ->
         preferencias[CLAVE_MODO_TEMA]
@@ -58,7 +63,14 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) : Me
         dataStore.edit { it[CLAVE_TALLA] = mm }
     }
 
+    override suspend fun ultimoTrabajador(): String? = dataStore.data.first()[CLAVE_TRABAJADOR]
+
+    override suspend fun recordarTrabajador(nombre: String) {
+        dataStore.edit { it[CLAVE_TRABAJADOR] = nombre }
+    }
+
     companion object {
+        internal val CLAVE_TRABAJADOR = stringPreferencesKey("trabajador_del_dia")
         internal val CLAVE_TALLA = intPreferencesKey("talla_cosecha_mm")
         internal val CLAVE_MODO_TEMA = stringPreferencesKey("modo_tema")
         internal val CLAVE_CENTRO = longPreferencesKey("ultimo_centro")

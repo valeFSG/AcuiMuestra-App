@@ -23,8 +23,8 @@ class DashboardViewModelTest {
 
     @get:Rule val mainRule = MainDispatcherRule()
 
-    private val norte = "Centro Ficticio Norte · Tren 1 · Línea 1"
-    private val sur = "Centro Ficticio Sur · Tren 1 · Línea 1"
+    private val norte = "Centro Ficticio Norte · Línea 1"
+    private val sur = "Centro Ficticio Sur · Línea 1"
 
     private val muestras = listOf(
         Datos.resumen(1, EstadoRevision.PENDIENTE, "Centro Ficticio Norte"),

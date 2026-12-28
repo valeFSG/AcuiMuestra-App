@@ -18,7 +18,7 @@ class ReporteMuestraTest {
         assertEquals(listOf("Identificación", "Ubicación", "Medición", "Indicadores del muestreo", "Estimación por peso", "Responsables"), s.map { it.titulo })
         assertEquals("154", dato(s, "Choritos por kg"))
         assertEquals("Centro Ficticio Sur", dato(s, "Centro de cultivo"))
-        assertEquals("Tren 1 · Línea 2", dato(s, "Tren · Línea"))
+        assertEquals("Línea 2", dato(s, "Línea"))
         assertEquals("Sin GPS", dato(s, "Coordenadas GPS"))
         assertEquals("30 cm", dato(s, "Tramo muestreado"))
         assertEquals("185 individuos", dato(s, "Conteo"))

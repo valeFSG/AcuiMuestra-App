@@ -1,5 +1,10 @@
 package com.acuimuestra.app.ui
 
+import com.acuimuestra.app.ui.components.lineasForma
+import com.acuimuestra.app.ui.components.forma
+import com.acuimuestra.app.ui.components.lineasBalance
+import com.acuimuestra.app.ui.components.balance
+import com.acuimuestra.app.calculo.Rendimiento
 import com.acuimuestra.app.ui.components.avisosMetodologia
 import com.acuimuestra.app.ui.components.indicadores
 import com.acuimuestra.app.ui.components.lineasMetodologia
@@ -21,6 +26,7 @@ import com.acuimuestra.app.vision.MedicionFoto
 import java.io.File
 import com.acuimuestra.app.calculo.EstadoTalla
 import com.acuimuestra.app.calculo.Interpretacion
+import com.acuimuestra.app.calculo.Metodologia
 import com.acuimuestra.app.ui.screens.miles
 import com.acuimuestra.app.ui.documento.Alineacion
 import com.acuimuestra.app.ui.documento.Columna
@@ -66,10 +72,17 @@ object ReporteJornada {
 
     fun datosMuestra(m: MuestraDetalle): List<Pair<String, String>> {
         val medidas = MedicionFoto.decodificar(m.medicionFoto)
+        val efectivo = Metodologia.pesoEfectivo(m.pesoGramos, m.pesoEstimadoG, m.individuosPesados, m.pesoIndividuosG, m.conteo)
         val peso = m.pesoGramos?.let { "${it.toInt()} g" } ?: m.pesoEstimadoG?.let { "${it.toInt()} g (estimado por calibre)" }
-        val porKg = (m.pesoGramos ?: m.pesoEstimadoG)?.takeIf { it > 0 && m.conteo > 0 }?.let { Math.round(m.conteo / (it / 1000.0)) }
+            ?: efectivo?.let { "${it.toInt()} g (estimado por peso unitario)" }
+        val porKg = Metodologia.porKg(efectivo, m.conteo)
         return listOfNotNull(
             "Conteo" to "${m.conteo} choritos",
+            "Densidad" to densidadTexto(m.conteo, m.tramoCm),
+            *lineasForma(m.forma()).toTypedArray(),
+            (m.medidos ?: medidas.size.takeIf { it > 0 })?.let { "Medidos para calibre" to "$it choritos" },
+            "Tipo de muestreo" to Rendimiento.tipoNormalizado(m.tipoMuestreo) + (m.cuelgaPatron?.let { " · cuelga $it" } ?: ""),
+            *(m.balance().takeUnless { it.vacio }?.let { lineasBalance(it, m.mermaRotos, m.mermaVacios, m.mermaOtros) } ?: emptyList()).toTypedArray(),
             m.calibrePromedioMm?.let { c ->
                 "Calibre" to "${decimal(c)} mm" +
                     if (m.calibreMinMm != null && m.calibreMaxMm != null) " (${decimal(m.calibreMinMm)}–${decimal(m.calibreMaxMm)} mm)" else ""
@@ -106,7 +119,8 @@ object ReporteJornada {
             "Centro de cultivo" to centros.joinToString(", ").ifBlank { "—" },
             "Operadores" to muestras.map { it.operadorNombre }.distinct().joinToString(", ").ifBlank { "—" },
             "Horario de muestreo" to if (r.inicio != null && r.fin != null) "${hora(r.inicio)} a ${hora(r.fin)} h" else "—",
-            "Talla de cosecha" to "${decimal(talla / 10.0)} cm ($talla mm, según cliente)"
+            "Talla de cosecha" to "${decimal(talla / 10.0)} cm ($talla mm, según cliente)",
+            "Tipo de muestreo" to muestras.map { Rendimiento.tipoNormalizado(it.tipoMuestreo) }.distinct().joinToString(", ")
         ))
         d.seccion("Conclusión por línea", 120f)
         r.lineas.forEach { f ->
@@ -123,7 +137,7 @@ object ReporteJornada {
             Kpi("Choritos por kg", r.porKg?.toString() ?: "—"),
             Kpi("Tiempo por muestra", duracionTexto(r.tiempoSeg)),
             Kpi("Muestras por hora", r.porHora?.toString() ?: "—"),
-            Kpi("Líneas muestreadas", "${r.lineas.size}")
+            Kpi("Densidad promedio", r.densidad?.toString() ?: "—", "ch/m")
         ))
         val todas = detalles.flatMap { MedicionFoto.decodificar(it.medicionFoto) }
         if (todas.isNotEmpty()) {
@@ -132,35 +146,57 @@ object ReporteJornada {
         }
         d.seccion("Resultados por línea")
         d.tabla(
-            listOf(Columna("Tren", 42f), Columna("Línea", 48f), Columna("Estado", 62f),
-                Columna("Muestras", 46f, Alineacion.DERECHA), Columna("Choritos", 46f, Alineacion.DERECHA),
-                Columna("Calibre cm", 50f, Alineacion.DERECHA), Columna("% en talla", 50f, Alineacion.DERECHA),
-                Columna("Ch./kg", 38f, Alineacion.DERECHA), Columna("kg/m", 40f, Alineacion.DERECHA), Columna("Tiempo", 52f, Alineacion.DERECHA)),
+            listOf(Columna("Línea", 88f), Columna("Estado", 60f),
+                Columna("Muestras", 44f, Alineacion.DERECHA), Columna("Choritos", 46f, Alineacion.DERECHA),
+                Columna("Ch./m", 40f, Alineacion.DERECHA), Columna("Calibre cm", 50f, Alineacion.DERECHA),
+                Columna("% en talla", 48f, Alineacion.DERECHA), Columna("Ch./kg", 40f, Alineacion.DERECHA), Columna("kg/m", 40f, Alineacion.DERECHA)),
             r.lineas.map {
-                listOf(it.tren, it.linea, Interpretacion.estado(it.calibreMm, talla).corta(), "${it.muestras}", "${it.choritos}",
-                    it.calibreMm?.let { c -> decimal(c / 10) } ?: "—", it.enTallaPct?.toString() ?: "—",
-                    it.porKg?.toString() ?: "—", it.kgPorMetro?.let { k -> String.format(local, "%.2f", k) } ?: "—", duracionTexto(it.tiempoSeg))
+                listOf(it.linea, Interpretacion.estado(it.calibreMm, talla).corta(), "${it.muestras}", "${it.choritos}",
+                    it.densidad?.toString() ?: "—", it.calibreMm?.let { c -> decimal(c / 10) } ?: "—", it.enTallaPct?.toString() ?: "—",
+                    it.porKg?.toString() ?: "—", it.kgPorMetro?.let { k -> String.format(local, "%.2f", k) } ?: "—")
             },
-            total = listOf("Total", "", "", "${r.muestras}", miles(r.choritos),
+            total = listOf("Total", "", "", "${r.muestras}", miles(r.choritos), r.densidad?.toString() ?: "—",
                 r.calibreMm?.let { decimal(it / 10) } ?: "—", r.enTallaPct?.toString() ?: "—", r.porKg?.toString() ?: "—",
-                r.lineas.mapNotNull { it.kgPorMetro }.takeIf { it.isNotEmpty() }?.average()?.let { String.format(local, "%.2f", it) } ?: "—",
-                duracionTexto(r.tiempoSeg))
+                r.lineas.mapNotNull { it.kgPorMetro }.takeIf { it.isNotEmpty() }?.average()?.let { String.format(local, "%.2f", it) } ?: "—")
         )
         d.seccion("Detalle de muestras")
         d.tabla(
-            listOf(Columna("N°", 24f, Alineacion.DERECHA), Columna("Hora", 36f), Columna("Tren", 48f), Columna("Línea", 52f),
-                Columna("Conteo", 42f, Alineacion.DERECHA), Columna("Calibre mm", 52f, Alineacion.DERECHA),
-                Columna("% en talla", 50f, Alineacion.DERECHA), Columna("Peso g", 50f, Alineacion.DERECHA),
-                Columna("Ch./kg", 40f, Alineacion.DERECHA), Columna("Estado", 62f)),
+            listOf(Columna("N°", 20f, Alineacion.DERECHA), Columna("Hora", 32f), Columna("Línea", 80f),
+                Columna("Conteo", 40f, Alineacion.DERECHA), Columna("Medidos", 42f, Alineacion.DERECHA), Columna("Ch./m", 36f, Alineacion.DERECHA),
+                Columna("Calibre mm", 48f, Alineacion.DERECHA), Columna("% talla", 40f, Alineacion.DERECHA), Columna("Peso g", 42f, Alineacion.DERECHA),
+                Columna("Ch./kg", 38f, Alineacion.DERECHA), Columna("Estado", 52f)),
             muestras.sortedBy { it.fechaHora }.mapIndexed { n, m ->
-                listOf("${n + 1}", hora(m.fechaHora), m.trenNombre, m.lineaNombre, "${m.conteo}",
+                listOf("${n + 1}", hora(m.fechaHora), m.lineaNombre, "${m.conteo}",
+                    medidosDe(m, detalles)?.toString() ?: "—",
+                    Jornada.densidad(m)?.let { "${Math.round(it)}" } ?: "—",
                     m.calibrePromedioMm?.let { decimal(it) } ?: "—", m.enTallaPct?.toString() ?: "—",
-                    m.pesoGramos?.let { "${it.toInt()}" } ?: m.pesoEstimadoG?.let { "${it.toInt()}*" } ?: "—",
+                    Jornada.pesoMuestra(m)?.let { "${it.toInt()}" + if (Jornada.pesoEsEstimado(m)) "*" else "" } ?: "—",
                     Jornada.porKg(m)?.let { "${Math.round(it)}" } ?: "—", m.estado.etiqueta())
             }
         )
-        if (muestras.any { it.pesoGramos == null && it.pesoEstimadoG != null }) {
-            d.nota("* Peso estimado a partir del calibre (sin balanza).")
+        val conMalla = muestras.filter { val b = Rendimiento.de(it); b.mermaG != null || b.pesoMallaG != null }
+        if (conMalla.isNotEmpty()) {
+            d.seccion("Merma y rendimiento por cuelga")
+            d.tabla(
+                listOf(Columna("Línea", 60f), Columna("Muestras", 46f, Alineacion.DERECHA), Columna("Merma %", 46f, Alineacion.DERECHA),
+                    Columna("Merma g/m", 54f, Alineacion.DERECHA), Columna("Merma kg/cuelga", 70f, Alineacion.DERECHA),
+                    Columna("kg/m", 44f, Alineacion.DERECHA), Columna("kg/cuelga", 54f, Alineacion.DERECHA), Columna("Ch./cuelga", 58f, Alineacion.DERECHA)),
+                conMalla.groupBy { it.lineaNombre }.map { (linea, lista) ->
+                    val bs = lista.map(Rendimiento::de)
+                    fun prom(f: (com.acuimuestra.app.calculo.Balance) -> Double?) = bs.mapNotNull(f).takeIf { it.isNotEmpty() }?.average()
+                    listOf(linea, "${lista.size}",
+                        prom { it.mermaPct }?.let { decimal(it) } ?: "—",
+                        prom { it.mermaGPorMetro }?.let { "${Math.round(it)}" } ?: "—",
+                        prom { it.mermaKgPorCuelga }?.let { String.format(local, "%.2f", it) } ?: "—",
+                        prom { it.kgPorMetro }?.let { String.format(local, "%.2f", it) } ?: "—",
+                        prom { it.kgPorCuelga }?.let { String.format(local, "%.2f", it) } ?: "—",
+                        prom { it.choritosPorCuelga?.toDouble() }?.let { miles(Math.round(it).toInt()) } ?: "—")
+                }
+            )
+            d.nota("Cuelga completa de ${decimal(Rendimiento.de(conMalla.first()).largoCuelgaM)} m. Valores llevados a metro según el tramo de cada muestra.")
+        }
+        if (muestras.any(Jornada::pesoEsEstimado)) {
+            d.nota("* Peso estimado (sin balanza de la muestra completa): a partir del calibre o del peso por unidad × conteo.")
         }
         d.seccion("Cómo leer este informe", 120f)
         d.datos(ReporteMuestra.GLOSARIO)
@@ -173,7 +209,7 @@ object ReporteJornada {
         }
         orden.forEachIndexed { n, m ->
             if (n > 0) d.nuevaPagina()
-            d.parrafo("Muestra ${n + 1} de ${orden.size} — ${hora(m.fechaHora)} h · ${m.centroNombre} · ${m.trenNombre} · ${m.lineaNombre}",
+            d.parrafo("Muestra ${n + 1} de ${orden.size} — ${hora(m.fechaHora)} h · ${m.centroNombre} · ${m.lineaNombre}",
                 Estilo(10f, Paleta.TINTA, negrita = true))
             fotos[m.id]?.let { (w, h) -> d.figura(m.id.toInt(), w, h, ALTO_FOTO, "Muestra ${n + 1}. ${ReporteMuestra.leyendaCalibre(AnalisisFoto.tallaGuardada(m.tallaCosechaMm))}") }
             d.datos(datosMuestra(m))
@@ -212,3 +248,6 @@ private fun EstadoTalla.corta() = when (this) {
     EstadoTalla.BAJO_TALLA -> "Bajo talla"
     EstadoTalla.SIN_CALIBRE -> "Sin calibre"
 }
+
+private fun medidosDe(m: MuestraResumen, detalles: List<MuestraDetalle>): Int? =
+    m.medidos ?: detalles.find { it.id == m.id }?.let { MedicionFoto.decodificar(it.medicionFoto).size.takeIf { n -> n > 0 } }

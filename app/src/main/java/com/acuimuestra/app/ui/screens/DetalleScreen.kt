@@ -1,5 +1,12 @@
 package com.acuimuestra.app.ui.screens
 
+import com.acuimuestra.app.ui.components.forma
+import com.acuimuestra.app.ui.components.TarjetaForma
+import com.acuimuestra.app.calculo.Rendimiento
+import com.acuimuestra.app.calculo.PuntoEvolucion
+import com.acuimuestra.app.ui.components.TarjetaEvolucion
+import com.acuimuestra.app.ui.components.balance
+import com.acuimuestra.app.ui.components.TarjetaBalance
 import com.acuimuestra.app.ui.ReporteMuestra
 import com.acuimuestra.app.ui.compartirReporte
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,6 +78,7 @@ fun DetalleScreen(
     viewModel: DetalleViewModel = viewModel(factory = DetalleViewModel.factory(muestraId))
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val evolucion by viewModel.evolucion.collectAsStateWithLifecycle()
     val muestra = estado.muestra
 
     Column(
@@ -97,7 +105,7 @@ fun DetalleScreen(
                     Modifier.padding(20.dp).navigationBarsPadding(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Metricas(muestra)
+                    Metricas(muestra, evolucion)
                     val fotoCalibre = muestra.fotoUri
                     if (fotoCalibre != null && !muestra.medicionFoto.isNullOrBlank()) {
                         Seccion("Calibre de cada chorito") {
@@ -107,7 +115,7 @@ fun DetalleScreen(
 
                     Seccion("Ubicación") {
                         Dato("Centro de cultivo", muestra.centroNombre)
-                        Dato("Tren · Línea", "${muestra.trenNombre} · ${muestra.lineaNombre}")
+                        Dato("Línea", muestra.lineaNombre)
                         val lat = muestra.latitud
                         val lon = muestra.longitud
                         if (lat != null && lon != null) {
@@ -133,6 +141,7 @@ fun DetalleScreen(
                                     if (muestra.horaVerificada) " · hora de red" else " · no verificada (sin conexión)"
                         )
                         Dato("Operador", muestra.operadorNombre)
+                        Dato("Tipo de muestreo", Rendimiento.tipoNormalizado(muestra.tipoMuestreo) + (muestra.cuelgaPatron?.let { " · $it" } ?: ""))
                         Dato("Prioridad", if (muestra.urgente) "Urgente" else "Normal")
                         muestra.duracionSeg?.let { Dato("Tiempo de registro", duracionTexto(it)) }
                         muestra.pesoEstimadoG?.let { Dato("Peso estimado por calibre", "${it.toInt()} g") }
@@ -180,7 +189,7 @@ fun DetalleScreen(
                         onClick = {
                             generando = true
                             alcance.launch {
-                                runCatching { withContext(Dispatchers.IO) { ReporteMuestra.generar(context, muestra) } }
+                                runCatching { withContext(Dispatchers.IO) { ReporteMuestra.generar(context, muestra, evolucion) } }
                                     .onSuccess { compartirReporte(context, it) }
                                 generando = false
                             }
@@ -283,7 +292,7 @@ private fun Encabezado(muestra: MuestraDetalle, onVolver: () -> Unit) {
 }
 
 @Composable
-private fun Metricas(muestra: MuestraDetalle) {
+private fun Metricas(muestra: MuestraDetalle, evolucion: List<PuntoEvolucion> = emptyList()) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metrica("Conteo", "${muestra.conteo}", "individuos", destacada = true, modifier = Modifier.weight(1f))
@@ -315,6 +324,9 @@ private fun Metricas(muestra: MuestraDetalle) {
             }
         }
         TarjetaMetodologia(muestra.indicadores())
+        TarjetaForma(muestra.forma())
+        TarjetaBalance(muestra.balance())
+        muestra.cuelgaPatron?.let { TarjetaEvolucion(it, evolucion) }
     }
 }
 

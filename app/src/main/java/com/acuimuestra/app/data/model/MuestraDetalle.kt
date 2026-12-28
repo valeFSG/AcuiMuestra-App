@@ -37,5 +37,17 @@ data class MuestraDetalle(
     val individuosPesados: Int? = null,
     val pesoIndividuosG: Double? = null,
     val calibreDesvMm: Double? = null,
-    val tallaCosechaMm: Int? = null
+    val tallaCosechaMm: Int? = null,
+    val nombreTrabajador: String? = null,
+    val tipoMuestreo: String? = null,
+    val cuelgaPatron: String? = null,
+    val largoCuelgaM: Double? = null,
+    val pesoMallaG: Double? = null,
+    val pesosSubmuestras: String? = null,
+    val mermaPesoG: Double? = null,
+    val mermaRotos: Int? = null,
+    val mermaVacios: Int? = null,
+    val mermaOtros: Int? = null,
+    val medidos: Int? = null,
+    val anchoPromedioMm: Double? = null
 )

@@ -7,7 +7,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-data class Eje(val ax: Float, val ay: Float, val bx: Float, val by: Float) {
+data class Eje(val ax: Float, val ay: Float, val bx: Float, val by: Float, val anchoPx: Float? = null) {
     val largo get() = hypot(bx - ax, by - ay)
 }
 
@@ -61,14 +61,22 @@ object EjeChorito {
         val uy = sin(angulo)
         var minimo = Double.MAX_VALUE
         var maximo = -Double.MAX_VALUE
+        var minimoT = Double.MAX_VALUE
+        var maximoT = -Double.MAX_VALUE
         mayor.forEach {
-            val p = (it % w - cx) * ux + (it / w - cy) * uy
+            val dx = it % w - cx
+            val dy = it / w - cy
+            val p = dx * ux + dy * uy
+            val q = -dx * uy + dy * ux
             if (p < minimo) minimo = p
             if (p > maximo) maximo = p
+            if (q < minimoT) minimoT = q
+            if (q > maximoT) maximoT = q
         }
         val eje = Eje(
             (x0 + cx + ux * minimo).toFloat(), (y0 + cy + uy * minimo).toFloat(),
-            (x0 + cx + ux * maximo).toFloat(), (y0 + cy + uy * maximo).toFloat()
+            (x0 + cx + ux * maximo).toFloat(), (y0 + cy + uy * maximo).toFloat(),
+            (maximoT - minimoT + 1).toFloat()
         )
         val diagonal = hypot(caja.ancho, caja.alto)
         val largo = eje.largo

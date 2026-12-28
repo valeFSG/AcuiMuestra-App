@@ -66,4 +66,20 @@ class MedicionFotoTest {
         assertEquals(0.28f, e.by, 0.0001f)
         assertEquals(48.7, leidas.single().largoMm, 0.05)
     }
+
+    @Test
+    fun ancho_seMideSeGuardaYSePromedia() {
+        val conEje = FotoAnalizada(1000, 500, listOf(
+            Caja(100f, 50f, 350f, 150f, eje = Eje(100f, 100f, 350f, 100f, 125f)),
+            Caja(500f, 200f, 900f, 300f, eje = Eje(500f, 250f, 900f, 250f))
+        ))
+        val medidas = AnalisisFoto.mediciones(conEje, 50.0, emptySet())
+        assertEquals(25.0, medidas[0].anchoMm!!, 0.0)
+        assertNull(medidas[1].anchoMm)
+        assertEquals(25.0, AnalisisFoto.resumir(medidas)!!.anchoPromedioMm!!, 0.0)
+        val leidas = MedicionFoto.decodificar(MedicionFoto.codificar(conEje, medidas))
+        assertEquals(25.0, leidas[0].anchoMm!!, 0.0)
+        assertNull(leidas[1].anchoMm)
+        assertNull(AnalisisFoto.resumir(AnalisisFoto.mediciones(foto, 50.0, emptySet()))!!.anchoPromedioMm)
+    }
 }

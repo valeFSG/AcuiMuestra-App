@@ -66,9 +66,11 @@ class RegistroJornadaTest {
     fun preparar() {
         every { catalogo.centros() } returns flowOf(listOf(Centro(1, "Centro Ficticio Norte")))
         every { usuarios.usuarioActual } returns sesion
+        every { usuarios.trabajador } returns MutableStateFlow("Valentina Santana")
         coEvery { reloj.ahora() } returns HoraRegistro(millis = 5_000, verificada = true)
         coEvery { catalogo.resolver(any(), any(), any()) } returns Ubicacion(1, 1, 1)
         coEvery { repositorio.datosPeso(any(), any()) } returns emptyList()
+        every { repositorio.cuelgasPatron() } returns flowOf(emptyList())
         val captura = slot<Muestra>()
         coEvery { repositorio.guardar(capture(captura)) } answers { guardadas += captura.captured; guardadas.size.toLong() }
         viewModel = crear()

@@ -143,4 +143,19 @@ class CalculoTest {
         assertEquals(EstadoTalla.EN_TALLA, Interpretacion.estado(56.0, 55))
         assertEquals(EstadoTalla.SIN_CALIBRE, Interpretacion.estado(null, 55))
     }
+
+    @Test
+    fun jornada_sinPesoMuestra_usaPesoUnitarioYDaDensidad() {
+        val m = m(9, 1_000, "PT2B02", 50, 48.0, 35, null, null, 60).copy(tramoCm = 20,
+            individuosPesados = 20, pesoIndividuosG = 220.0)
+        assertEquals(550.0, Jornada.pesoMuestra(m)!!, 0.01)
+        assertTrue(Jornada.pesoEsEstimado(m))
+        assertEquals(90.9, Jornada.porKg(m)!!, 0.1)
+        assertEquals(250.0, Jornada.densidad(m)!!, 0.01)
+        val r = Jornada.resumir(listOf(m))
+        assertEquals(91, r.porKg)
+        assertEquals(250, r.densidad)
+        assertEquals(2.75, r.lineas.single().kgPorMetro!!, 0.001)
+        assertNull(Metodologia.porKg(null, 10))
+    }
 }

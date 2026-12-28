@@ -1,5 +1,9 @@
 package com.acuimuestra.app.ui.screens
 
+import com.acuimuestra.app.ui.components.TarjetaBalance
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import com.acuimuestra.app.ui.components.EtiquetaVolver
@@ -192,25 +196,45 @@ fun ConteoScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (f.partes.isEmpty()) "¿No cupieron todos en la placa?"
-                        else "Esta muestra tiene ${f.partes.size + 1} fotos",
+                        "Submuestra ${f.partes.size + 1}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        if (f.partes.isEmpty()) "Usa el conteo y mide el calibre de esta foto, y después agrega otra foto con el resto. La app suma todo."
-                        else "Fotos anteriores: ${f.conteoPartes} choritos. El conteo y el calibre de abajo ya suman todas las fotos al usar \"Usar\".",
+                        if (f.partes.isEmpty()) "Separa 50 a 70 choritos, toma la foto y mide el calibre. Pesa esta submuestra y anótalo. Después agrega la siguiente: la app suma todo."
+                        else "Submuestras anteriores: ${f.partes.size} · ${f.conteoPartes} choritos. El conteo y el calibre ya suman todas.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    CampoNumero(
+                        valor = f.pesoSubmuestra,
+                        onCambio = viewModel::onPesoSubmuestraChange,
+                        etiqueta = "Peso de esta submuestra (g)",
+                        error = f.errores[CampoRegistro.PESO_SUBMUESTRA],
+                        decimal = true
+                    )
+                    f.balance.let { b ->
+                        val avance = b.avancePct
+                        if (b.pesoMallaG != null && b.procesadoG != null && avance != null) {
+                            LinearProgressIndicator(
+                                progress = { (avance / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                            )
+                            Text(
+                                "Procesado: ${b.procesadoG.toInt()} g de ${b.pesoMallaG.toInt()} g ($avance %) · ${f.conteo.ifBlank { "0" }} choritos",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { if (viewModel.agregarOtraFoto()) onOtraFoto() },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
-                        ) { Text("Agregar otra foto") }
+                        ) { Text("+ Agregar submuestra") }
                         if (f.partes.isNotEmpty()) {
-                            TextButton(onClick = viewModel::quitarUltimaParte) { Text("Quitar foto anterior") }
+                            TextButton(onClick = viewModel::quitarUltimaParte) { Text("Quitar anterior") }
                         }
                     }
                 }
@@ -321,6 +345,29 @@ fun ConteoScreen(
             decimal = false
         )
         TarjetaMetodologia(f.indicadores)
+
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Merma", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Choritos que se desechan al procesar la malla. Pésalos juntos y anota cuántos hay de cada tipo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                CampoNumero(f.mermaPesoG, viewModel::onMermaPesoChange, "Peso total merma (g)", f.errores[CampoRegistro.MERMA_PESO], decimal = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CampoNumero(f.mermaRotos, viewModel::onMermaRotosChange, "Rotos", f.errores[CampoRegistro.MERMA_ROTOS], decimal = false, modifier = Modifier.weight(1f))
+                    CampoNumero(f.mermaVacios, viewModel::onMermaVaciosChange, "Vacíos", f.errores[CampoRegistro.MERMA_VACIOS], decimal = false, modifier = Modifier.weight(1f))
+                    CampoNumero(f.mermaOtros, viewModel::onMermaOtrosChange, "Otros", f.errores[CampoRegistro.MERMA_OTROS], decimal = false, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
+        TarjetaBalance(f.balance)
 
         Button(
             onClick = { if (viewModel.validarConteo()) onSiguiente() },

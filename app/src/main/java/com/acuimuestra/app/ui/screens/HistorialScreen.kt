@@ -317,7 +317,7 @@ private fun TarjetaMuestra(muestra: MuestraResumen, onClick: () -> Unit) {
                     Text("Muestra ${codigoMuestra(muestra.uuid)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     EtiquetaEstado(muestra.estado)
                 }
-                Text("${muestra.centroNombre} · ${muestra.trenNombre} · ${muestra.lineaNombre}", style = MaterialTheme.typography.bodyMedium)
+                Text("${muestra.centroNombre} · ${muestra.lineaNombre}", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "${muestra.fechaHora.comoFechaHora()} · ${muestra.operadorNombre}",
                     style = MaterialTheme.typography.bodySmall,

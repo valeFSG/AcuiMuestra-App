@@ -15,7 +15,7 @@ public record MuestraRequest(
         @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
         @DecimalMax(value = "150", message = "Debe ser menor o igual a 150 mm") Double calibrePromedioMm,
         @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0")
-        @DecimalMax(value = "10000", message = "Debe ser menor o igual a 10000 g") Double pesoGramos,
+        @DecimalMax(value = "100000", message = "Debe ser menor o igual a 100000 g") Double pesoGramos,
         @NotNull(message = "La fecha y hora es obligatoria") Long fechaHora,
         Boolean horaVerificada,
         @Size(max = 120) String fotoNombre,
@@ -41,5 +41,17 @@ public record MuestraRequest(
         @DecimalMax(value = "10000", message = "Debe ser menor o igual a 10000 g") Double pesoIndividuosG,
         @DecimalMin(value = "0", message = "Desviación inválida")
         @DecimalMax(value = "150", message = "Desviación inválida") Double calibreDesvMm,
-        @Min(value = 10, message = "Talla inválida") @Max(value = 150, message = "Talla inválida") Integer tallaCosechaMm
+        @Min(value = 10, message = "Talla inválida") @Max(value = 150, message = "Talla inválida") Integer tallaCosechaMm,
+        @Size(max = 80, message = "Máximo 80 caracteres") String nombreTrabajador,
+        @Size(max = 40, message = "Máximo 40 caracteres") String tipoMuestreo,
+        @Size(max = 40, message = "Máximo 40 caracteres") String cuelgaPatron,
+        @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0") @DecimalMax(value = "100", message = "Máximo 100 m") Double largoCuelgaM,
+        @DecimalMin(value = "0", inclusive = false, message = "Debe ser mayor a 0") @DecimalMax(value = "200000", message = "Máximo 200000 g") Double pesoMallaG,
+        @Size(max = 2000, message = "Demasiadas submuestras") String pesosSubmuestras,
+        @DecimalMin(value = "0", message = "No puede ser negativo") @DecimalMax(value = "200000", message = "Máximo 200000 g") Double mermaPesoG,
+        @Min(value = 0, message = "No puede ser negativo") Integer mermaRotos,
+        @Min(value = 0, message = "No puede ser negativo") Integer mermaVacios,
+        @Min(value = 0, message = "No puede ser negativo") Integer mermaOtros,
+        @Min(value = 0, message = "No puede ser negativo") Integer medidos,
+        @DecimalMin(value = "0.0", message = "No puede ser negativo") @DecimalMax(value = "300.0", message = "Debe ser menor o igual a 300 mm") Double anchoPromedioMm
 ) {}

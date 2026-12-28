@@ -60,6 +60,7 @@ fun InicioScreen(
     viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val usuario by viewModel.usuario.collectAsStateWithLifecycle()
+    val trabajador by viewModel.trabajador.collectAsStateWithLifecycle()
     val marina by viewModel.marina.collectAsStateWithLifecycle()
     val aviso by viewModel.aviso.collectAsStateWithLifecycle()
 
@@ -100,7 +101,7 @@ fun InicioScreen(
                 Spacer(Modifier.height(20.dp))
                 Text("Hola,", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.8f))
                 Text(
-                    actual.nombreVisible,
+                    trabajador ?: actual.nombreVisible,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.White

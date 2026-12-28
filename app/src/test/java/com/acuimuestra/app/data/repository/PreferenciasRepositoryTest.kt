@@ -81,4 +81,16 @@ class PreferenciasRepositoryTest {
 
         assertEquals(Ubicacion(1, 2, 3), repositorioCon(guardadas.single()).ultimaUbicacion())
     }
+
+    @Test
+    fun trabajador_seGuardaYSeLee() = runTest {
+        assertNull(repositorioCon(emptyPreferences()).ultimoTrabajador())
+        val guardadas = mutableListOf<Preferences>()
+        coEvery { dataStore.updateData(any()) } coAnswers {
+            val transformar = firstArg<suspend (Preferences) -> Preferences>()
+            transformar(emptyPreferences()).also { guardadas += it }
+        }
+        repositorioCon(emptyPreferences()).recordarTrabajador("Valentina Santana")
+        assertEquals("Valentina Santana", repositorioCon(guardadas.single()).ultimoTrabajador())
+    }
 }
